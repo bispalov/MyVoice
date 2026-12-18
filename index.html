@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="uk">
+<html lang="uk" class="nozoom">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -327,8 +327,10 @@ button.prs:not(.chip){transform:scale(.95);filter:brightness(1.25) saturate(1.15
    В установленном приложении (standalone) Chrome его и так не делает — правило для вкладки Chrome и встроенных браузеров.
    Обычная прокрутка не меняется. */
 html,body{overscroll-behavior-y:none}
-/* v15: масштаб двумя пальцами и двойным касанием выключен — интерфейс не «портится» случайно; прокрутка остаётся. Размер текста — настройками приложения. */
-html{touch-action:pan-x pan-y}
+/* v15–v16: масштаб двумя пальцами и двойным касанием выключен — интерфейс не «портится» случайно; прокрутка остаётся.
+   Как в SeeColor: правило на ВСЕХ элементах (у кнопок было manipulation — оно разрешает щипок, а области с прокруткой
+   не наследуют ограничение предков). Размер текста — настройками приложения. */
+.nozoom,.nozoom *{touch-action:pan-x pan-y}
 /* Свои прокручиваемые области: дойдя до края, прокрутка не передаётся странице */
 #main,#ov,.modal,#tourBox,.hbuild,.tybox,.ynbody,.cdscroll,.suscroll,textarea{overscroll-behavior:contain}
 /* Списки внутри #main (слова на букву, «Мои фразы», таблица «По буквам»): прокручиваются сами, а дойдя до края —
@@ -823,7 +825,7 @@ body.pbmode #quick{display:none}
 <div id="diary" class="modal"></div>
 
 <script>
-const APP_VERSION = 15;   // держите в соответствии с V = 'govorim-v70' в sw.js
+const APP_VERSION = 16;   // держите в соответствии с V = 'govorim-v70' в sw.js
 // Логин автора на GitHub: ссылки «Автор» и «Исходный код» в ⚙️ → «ℹ️ О приложении» (работают и в копиях на других сайтах).
 // Если оставить пустым, логин берётся из адреса <логин>.github.io.
 const APP_AUTHOR_GH = 'bispalov';
@@ -2883,6 +2885,14 @@ function appBack(){
   return goBack();
 }
 addEventListener('popstate',()=>{backArmed=false;if(appBack())armBack()});
+
+/* ---------- v16: запрет масштаба жестом (как в SeeColor) ----------
+   viewport user-scalable=no и touch-action не всегда достаточно: в Chrome на Android есть «Принудительное масштабирование»
+   (Спец. возможности), оно отменяет user-scalable=no; Safari на iPhone его игнорирует. Поэтому ещё и отменяем сам жест:
+   движение двумя пальцами (touchmove с 2+ касаниями), gesturestart/gesturechange (iPhone), Ctrl+колесо (компьютер). */
+['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey&&e.cancelable)e.preventDefault()},{passive:false});
 
 /* ---------- Открыто во встроенном браузере (Facebook, Instagram, Messenger и т. п.) ----------
    У встроенного браузера своё хранилище: настройки и фразы из Chrome там не видны, а сделанное там не попадёт в установленное приложение.

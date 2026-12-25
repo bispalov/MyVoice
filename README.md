@@ -40,6 +40,17 @@
 - **Масштаб двома пальцями й подвійним торканням вимкнено**, щоб екран випадково не збільшувався й не «з’їжджав». Розмір тексту й плиток змінюється в налаштуваннях.
 - Довідка змістом і за режимом, 🎓 навчання по кроках, резервна копія у файл (можна завантажити й копію з «Говоримо разом»), запуск з останнього екрана (увімкнено за замовчуванням), набраний текст не зникає після оновлення чи перезапуску, налаштування зберігаються одразу, темна тема, розмітка під збільшений системний шрифт.
 
+### 📱 Застосунок для Android (APK)
+
+<img src="apk-qr.png" width="180" alt="QR-код посилання на APK">
+
+**Завантажити останню версію: https://github.com/bispalov/MyVoice/releases/latest/download/MyVoice.apk** (або наведіть камеру на QR-код). Відкрийте завантажений файл → дозвольте встановлення з браузера → «Встановити». Далі нові версії застосунок знаходить сам і пропонує встановити (⚙️ → «ℹ️ Про застосунок» → «🔄 Перевірити оновлення»). Потрібен Android 8 або новіший.
+
+- Мікрофон потрібен лише для екрана 🎤, де мовлення співрозмовника показується текстом: в APK його розпізнає сам Android. Екстрена картка й таблиця «По буквах» друкуються через системне вікно друку. Щоб розпізнавання працювало без інтернету, завантажте мовний пакет у налаштуваннях голосового введення Google.
+- Дані APK і сайту — окремі: щоб перенести їх, збережіть копію даних у налаштуваннях на сайті й відкрийте її в APK.
+- На Xiaomi/HyperOS: Налаштування → Програми → «Мій голос» → Економія заряду → «Немає обмежень».
+- Для розробника: `app/` — Android (Capacitor 9), `app/native.js` — міст до Android, `CHANGELOG.md` — тексти релізів, `.github/workflows/` — збірка APK і чернетки релізів, `tests/test_native.py` — перевірка мосту. Новий розділ `## vN` у `CHANGELOG.md` і нова `APP_VERSION` у main → чернетка релізу `vN` → «Publish release» → APK.
+
 ### Встановлення на телефон
 
 1. Відкрийте https://bispalov.github.io/MyVoice/ у Chrome на Android.
@@ -144,6 +155,10 @@
 - **Масштаб двумя пальцами и двойным касанием выключен** — экран случайно не увеличивается; размер текста и плиток — в настройках.
 - Справка, 🎓 обучение, резервная копия (принимается и копия из «Говорим вместе»), тёмная тема, вёрстка под увеличенный системный шрифт.
 
+### 📱 Приложение для Android (APK)
+
+**Скачать последнюю версию: https://github.com/bispalov/MyVoice/releases/latest/download/MyVoice.apk** (QR-код — [apk-qr.png](apk-qr.png)). Откройте файл → разрешите установку из браузера → «Установить». Новые версии приложение находит само (⚙️ → «ℹ️ О приложении»). Микрофон нужен только для экрана 🎤, где речь собеседника показывается текстом: в APK её распознаёт сам Android. Экстренная карточка и таблица «По буквам» печатаются через системное окно печати. Данные APK и сайта раздельные: перенести — сохранить копию данных на сайте и открыть её в APK.
+
 ### Установка на телефон
 
 1. Откройте https://bispalov.github.io/MyVoice/ в Chrome на Android.
@@ -186,6 +201,10 @@
 - **🔊 Tap sound** (next to vibration): off / quiet / loud — a short low click confirms the tap.
 - **Pinch and double-tap zoom are off** so the screen does not get zoomed by accident; text and tile size are in Settings.
 - Help, step-by-step tutorial, backup (a “Let’s talk together” backup can be loaded too), dark theme. Interface and phrases in Ukrainian, Russian and English.
+
+### 📱 Android app (APK)
+
+**Download the latest version: https://github.com/bispalov/MyVoice/releases/latest/download/MyVoice.apk** (QR code: [apk-qr.png](apk-qr.png)). Open the file → allow installing from the browser → “Install”. The app finds new versions itself (⚙️ → “ℹ️ About the app”). The microphone is only used on the 🎤 screen that shows the other person’s speech as text, using Android’s own recognition. The emergency card and letter board print through the Android print dialog. The APK and the website keep separate data: save a data backup on the website and load it in the APK.
 
 ### Getting started
 

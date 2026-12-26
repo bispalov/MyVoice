@@ -11,7 +11,8 @@
     name: 'MyVoice', repo: 'MyVoice',
     lang: () => { const s = JSON.parse(localStorage.getItem('mv.settings') || '{}'); return s.uiLang && s.uiLang !== 'auto' ? s.uiLang : localStorage.getItem('mv.lang') },
     back: () => appBack(),
-    busy: () => rec || rec2 || TOUR || [...document.querySelectorAll('.modal,#brw,#bigShow,.ov')].some(e => e.getClientRects().length)   // зараз не до оновлення
+    tvQuiet: true,   // режим безперервного слухання окремо не названо — про запасний спосіб не повідомляємо
+    busy: () => rec || rec2 || cont || TOUR || [...document.querySelectorAll('.modal,#brw,#bigShow,.ov')].some(e => e.getClientRects().length)   // зараз не до оновлення
   };
   const reg = n => (C.registerPlugin ? C.registerPlugin(n) : C.Plugins[n]);
   const TTS = reg('TextToSpeech'), SC = reg(CFG.name + 'Native');
@@ -81,7 +82,7 @@
           this._end(c === 'not-allowed' ? 'not-allowed' : 'service-not-allowed');
         });
     }
-    _tvOff() { tvBad = true; this._tv = false; this._commit(); say(T('tvOff'), 9000); if (this._stopping) this._end(); else this._again(150) }
+    _tvOff() { tvBad = true; this._tv = false; this._commit(); if (!CFG.tvQuiet) say(T('tvOff'), 9000); if (this._stopping) this._end(); else this._again(150) }
     _level(v) {
       if (!this._tv || !this._live || this._stopping || v <= 30) return;
       if (!this._tvText && ++this._loud > TV_DEAF) { this._tvOff(); return }

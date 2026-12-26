@@ -16,7 +16,7 @@ STUB = r"""
 const P={
  srStart:async a=>{log.push(['srStart',a]);if(window.__deny){const e=new Error('denied');e.code=window.__deny;throw e}},
  srStop:async a=>{log.push(['srStop',a])},srAbort:async a=>{log.push(['srAbort',a])},
- getInfo:async()=>({versionCode:50,versionName:'50',sdk:35,speech:true}),
+ getInfo:async()=>({versionCode:50,versionName:'50',sdk:35,speech:true,tv:true}),
  saveFile:async a=>{log.push(['saveFile',a]);return{path:'Download'}},share:async a=>{log.push(['share',a])},
  readClipboard:async()=>({text:'з буфера'}),writeClipboard:async a=>{log.push(['writeClipboard',a])},
  keepAwake:async a=>{log.push(['keepAwake',a])},openUrl:async a=>{log.push(['openUrl',a])},print:async a=>{log.push(['print',a])},
@@ -171,6 +171,29 @@ with sync_playwright() as p:
     ev("$('#settingsBtn').click()"); W(150)
     ck('⚙️ → «Про застосунок»: блок APK', ev("document.querySelectorAll('#aboutBox .apkbox').length") == 1)
     ck('«Назад» закриває налаштування', ev("NATIVE.back()&&$('#sett').style.display!=='block'"))
+    # --- «Слухати без зупинки» ---
+    TX = "$('#showText').innerText.trim().replace(/\\s+/g,' ')"; LAST = "__calls.filter(x=>x[0]==='srStart').pop()[1]"
+    ev("hearTab='show';openHear()"); W(150); ev("window.__ttsHang=0;__calls.length=0"); pg.click('#showCont'); W(150)
+    ck('безперервно: series + tv, лише кнопка «Зупинити», екран не гасне', ev(LAST + ".series&&" + LAST + ".tv") and pg.inner_text('#showCont').startswith('⏹') and not pg.is_visible('#showMic') and ev("__n('keepAwake')>0"))
+    y0 = ev("$('#showCont').getBoundingClientRect().top")
+    ev("__sr('ready');__sr('seg',{texts:['добрий день']});__sr('partial',{texts:['як ваші']})"); W(50)
+    ck('фрази йдуть одна за одною, недоговорене видно', ev(TX) == 'Добрий день як ваші', ev(TX))
+    ev("for(let i=0;i<40;i++)__sr('seg',{texts:['довга розповідь номер '+i]})"); W(50)
+    ck('кнопка не зсувається, видно кінець тексту', abs(ev("$('#showCont').getBoundingClientRect().top") - y0) < 1 and ev("(b=>b.scrollTop+b.clientHeight>=b.scrollHeight-2)($('#showText'))"))
+    ck('уголос саме не проговорюється', ev("__n('speak')") == 0)
+    n0 = ev("__n('srStart')"); ev("__sr('ready');__sr('final',{texts:['остання фраза']})"); W(200); ck('кінець сеансу → тихо слухає далі', ev("__n('srStart')") == n0 + 1 and ev(LAST + ".restart===true"))
+    ev("window.__ttsHang=1;showSay(1)"); W(500); n0 = ev("__n('srStart')")
+    ck('«Повтор» — остання фраза, мікрофон на цей час вимкнено', ev("__calls.filter(x=>x[0]==='speak').pop()[1].text").lower().startswith('остання фраза') and ev("!rec2&&!!cont"), ev("[__calls.filter(x=>x[0]==='speak').pop()[1].text,!!rec2,!!cont]"))
+    ev("window.__ttsHang=0;speechSynthesis.cancel()"); W(1300); ck('договорив → слухає знову', ev("__n('srStart')") == n0 + 1 and ev("!!rec2"))
+    ev("__sr('ready');for(let i=0;i<150;i++)0"); ev("__sr('tvbad')"); W(400); ck('служба не бере звук → звичайний спосіб без зайвих повідомлень', ev("!!cont") and ev("!document.querySelector('#apkMsg')"))
+    ev("__sr('ready');__sr('partial',{texts:['недоказане']})"); W(50); k0 = ev("__n('speak')"); pg.click('#showCont'); W(150)
+    ck('«Зупинити»: текст лишився, без озвучення, кнопка «Говорити» повернулась', ev(TX).endswith('Недоказане') and ev("!cont&&!rec2") and pg.is_visible('#showMic') and ev("__n('speak')") == k0 and ev("showText.length<=1600&&showHist[0]===showText"), ev(TX)[-60:])
+    n0 = ev("__n('srStart')"); W(800); ck('після зупинки мікрофон не вмикається', ev("__n('srStart')") == n0)
+    pg.click('#showCont'); W(100); ev("__sr('ready');for(let i=0;i<4;i++){__sr('error',{code:2})}"); 
+    for _ in range(4): W(1000); ev("rec2&&__sr('error',{code:2})")
+    W(200); ck('немає мережі → зупинка й пояснення', ev("!cont") and len(pg.inner_text('#showSt')) > 10, pg.inner_text('#showSt'))
+    pg.click('#showCont'); W(100); ev("closeHear()"); W(400); ck('вихід з екрана вимикає мікрофон', ev("!cont&&!rec2"))
+    ev("NATIVE.tvRetry();showText='';showHist=[];saveShowHist()")
     ev("hearTab='show';openHear()"); W(150); ev("__calls.length=0;window.__ttsHang=0;showListen()"); W(80)
     ev("__sr('ready')"); ck('🎤 співрозмовник: слухає', ev("!!rec2&&$('#showMic').classList.contains('rec')"))
     ev("__sr('begin');__sr('partial',{texts:['як']});__sr('partial',{texts:['як справи']})"); W(80)

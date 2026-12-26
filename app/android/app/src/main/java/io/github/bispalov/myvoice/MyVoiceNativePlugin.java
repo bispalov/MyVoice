@@ -8,6 +8,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -51,6 +52,8 @@ import java.util.ArrayList;
  * «Мій голос» — те, чого не вміє WebView Android (сайту цей файл не стосується):
  *  srStart / srStop / srAbort — розпізнавання мовлення самого Android (SpeechRecognizer).
  *      Події "sr" {id, type: ready|begin|partial|final|error, texts, conf, code}. Один виклик srStart = одна фраза;
+ *      tv=true (Android 13+) — «режим для телевізора»: звук записує MicFeed, один сеанс віддає багато фраз (type seg);
+ *      type tvbad — служба не бере звук від застосунку; подія "srLevel" {v: 0–100} — рівень звуку;
  *      повторні запуски, довгі паузи й інтерфейс SpeechRecognition — у native.js;
  *  getInfo      — версія APK (versionCode = номер релізу vN), чи є в телефоні розпізнавання;
  *  saveFile     — зберегти файл у «Завантаження» (зображення — у «Галерею», Pictures/MyVoice);
@@ -74,6 +77,8 @@ public class MyVoiceNativePlugin extends Plugin {
     private boolean muted = false;
     private boolean foreign = false;  // у телефоні грає чужа музика чи голос — гучність не чіпаємо
     private final Runnable unmute = this::unmuteNow;
+    private MicFeed feed;             // лише «режим для телевізора»
+    private ParcelFileDescriptor feedRead;
 
     @PluginMethod
     public void srStart(PluginCall call) {
@@ -94,11 +99,13 @@ public class MyVoiceNativePlugin extends Plugin {
         final boolean offline = Boolean.TRUE.equals(call.getBoolean("offline", false));
         final boolean series = Boolean.TRUE.equals(call.getBoolean("series", false));
         final boolean restart = Boolean.TRUE.equals(call.getBoolean("restart", false));
+        final boolean tv = Build.VERSION.SDK_INT >= 33 && Boolean.TRUE.equals(call.getBoolean("tv", false));
         ui.post(() -> {
             if (id <= srCancelled) { call.resolve(); return; }
             if (!SpeechRecognizer.isRecognitionAvailable(getContext())) { call.reject("no recognition service", "no-service"); return; }
             try {
                 srDestroy();
+                if (!tv) feedStop();
                 Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
@@ -111,17 +118,19 @@ public class MyVoiceNativePlugin extends Plugin {
                     i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
                     i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
                 }
+                if (tv) feedInto(i);
                 if (restart) muteFor(3000);   // повторний запуск — без сигналу «слухаю»
                 else checkForeign();
                 srId = id;
                 sr = SpeechRecognizer.createSpeechRecognizer(getContext());
-                sr.setRecognitionListener(new Listener(id, series));
+                sr.setRecognitionListener(new Listener(id, series, tv));
                 sr.startListening(i);
                 call.resolve();
             } catch (Exception e) {
                 srDestroy();
+                feedStop();
                 unmuteNow();
-                call.reject(String.valueOf(e.getMessage()), "client");
+                call.reject(String.valueOf(e.getMessage()), tv ? "tv" : "client");
             }
         });
     }
@@ -131,7 +140,7 @@ public class MyVoiceNativePlugin extends Plugin {
     public void srStop(PluginCall call) {
         final int id = call.getInt("id", 0);
         ui.post(() -> {
-            if (sr != null && id == srId) try { sr.stopListening(); } catch (Exception ignored) {}
+            if (sr != null && id == srId) try { if (feed != null) feed.detach(); sr.stopListening(); } catch (Exception ignored) {}
             call.resolve();
         });
     }
@@ -142,9 +151,9 @@ public class MyVoiceNativePlugin extends Plugin {
         final int id = call.getInt("id", 0);
         final boolean reset = Boolean.TRUE.equals(call.getBoolean("reset", false));   // сторінка завантажилась заново — номери сеансів з початку
         ui.post(() -> {
-            if (reset) { srCancelled = 0; srDestroy(); }
+            if (reset) { srCancelled = 0; srDestroy(); feedStop(); }
             else if (id > srCancelled) srCancelled = id;
-            if (id >= srId) srDestroy();
+            if (id >= srId) { srDestroy(); feedStop(); }
             unmuteNow();
             call.resolve();
         });
@@ -158,10 +167,42 @@ public class MyVoiceNativePlugin extends Plugin {
             try { r.cancel(); } catch (Exception ignored) {}
             try { r.destroy(); } catch (Exception ignored) {}
         }
+        if (feed != null) feed.detach();   // запис триває: звук дістанеться наступному сеансу
+        if (feedRead != null) try { feedRead.close(); } catch (Exception ignored) {}
+        feedRead = null;
+    }
+
+    /** «Режим для телевізора»: служба бере звук із нашого каналу й не зупиняється після кожної фрази. */
+    @android.annotation.TargetApi(33)
+    private void feedInto(Intent i) throws Exception {
+        if (feed == null) feed = new MicFeed(getContext(), new MicFeed.Events() {
+            @Override public void level(int v) { JSObject o = new JSObject(); o.put("v", v); notifyListeners("srLevel", o); }
+            @Override public void stuck() { ui.post(() -> srEmit(srId, "tvbad", null, 0)); }
+            @Override public void failed() { ui.post(() -> { feedStop(); srEmit(srId, "error", null, SpeechRecognizer.ERROR_AUDIO); }); }
+            @Override public void rolled() {
+                ui.post(() -> { final int id = srId; ui.postDelayed(() -> srEmit(id, "final", null, 0), 5000); });   // служба не відповіла — native.js збереже проміжний текст
+            }
+        });
+        ParcelFileDescriptor[] p = ParcelFileDescriptor.createPipe();
+        feedRead = p[0];
+        feed.attach(p[1]);
+        i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, p[0]);
+        i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1);
+        i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT);
+        i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, MicFeed.RATE);
+        i.putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE);
+        // Розділові знаки й великі літери — якщо служба вміє це для вибраної мови
+        i.putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY);
+        i.putExtra(RecognizerIntent.EXTRA_HIDE_PARTIAL_TRAILING_PUNCTUATION, true);
+    }
+
+    private void feedStop() {
+        if (feed != null) feed.stop();
+        feed = null;
     }
 
     private void srEmit(int id, String type, Bundle b, int code) {
-        if (id != srId) return;
+        if (id != srId || id == 0) return;
         JSObject o = new JSObject();
         o.put("id", id);
         o.put("type", type);
@@ -185,13 +226,14 @@ public class MyVoiceNativePlugin extends Plugin {
 
     private class Listener implements RecognitionListener {
         private final int id;
-        private final boolean series;
+        private final boolean series, tv;
         private boolean ended = false;    // фраза закінчилась: далі можливий сигнал самої служби
         private boolean done = false;     // після final/error Android інколи надсилає ще один error
 
-        Listener(int id, boolean series) { this.id = id; this.series = series; }
+        Listener(int id, boolean series, boolean tv) { this.id = id; this.series = series; this.tv = tv; }
 
         @Override public void onReadyForSpeech(Bundle p) {
+            if (tv && id == srId && feed != null) feed.ready();
             if (id == srId && muted) { ui.removeCallbacks(unmute); ui.postDelayed(unmute, 350); }
             // Сигнал «слухаю» вже стих, сигналу кінця ще немає — видно, чи грає щось чуже
             if (series) ui.postDelayed(() -> { if (id == srId && !ended) checkForeign(); }, 1200);
@@ -201,11 +243,25 @@ public class MyVoiceNativePlugin extends Plugin {
         @Override public void onRmsChanged(float v) {}
         @Override public void onBufferReceived(byte[] b) {}
         // Безперервне слухання: сигнал кінця фрази теж не потрібен — одразу буде новий запуск
-        @Override public void onEndOfSpeech() { quietEnd(4000); }
-        @Override public void onPartialResults(Bundle b) { if (!done) srEmit(id, "partial", b, 0); }
+        @Override public void onEndOfSpeech() { if (!tv) quietEnd(4000); }   // у режимі для телевізора сеанс після фрази триває
+        @Override public void onPartialResults(Bundle b) {
+            if (done) return;
+            if (tv && id == srId && feed != null && hasText(b)) feed.partial();
+            srEmit(id, "partial", b, 0);
+        }
+        @Override public void onSegmentResults(Bundle b) {
+            if (done) return;
+            if (id == srId && feed != null) feed.segment(hasText(b));
+            srEmit(id, "seg", b, 0);
+        }
+        @Override public void onEndOfSegmentedSession() { if (done) return; done = true; quietEnd(1500); srEmit(id, "final", null, 0); }
         @Override public void onResults(Bundle b) { if (done) return; done = true; ended = true; srEmit(id, "final", b, 0); }
         @Override public void onError(int code) { if (done) return; done = true; quietEnd(1500); srEmit(id, "error", null, code); }
         @Override public void onEvent(int t, Bundle p) {}
+        private boolean hasText(Bundle b) {
+            ArrayList<String> l = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            return l != null && !l.isEmpty() && l.get(0) != null && !l.get(0).trim().isEmpty();
+        }
         private void quietEnd(long ms) { ended = true; if (series && id == srId) muteFor(ms); }
     }
 
@@ -240,7 +296,7 @@ public class MyVoiceNativePlugin extends Plugin {
     protected void handleOnPause() { super.handleOnPause(); unmuteNow(); }
 
     @Override
-    protected void handleOnDestroy() { srDestroy(); unmuteNow(); super.handleOnDestroy(); }
+    protected void handleOnDestroy() { srDestroy(); feedStop(); unmuteNow(); super.handleOnDestroy(); }
 
     // ---------------------------------------------------------------- версія, файли, дрібниці
 
@@ -253,6 +309,7 @@ public class MyVoiceNativePlugin extends Plugin {
             r.put("versionCode", code);
             r.put("versionName", pi.versionName);
             r.put("sdk", Build.VERSION.SDK_INT);
+            r.put("tv", Build.VERSION.SDK_INT >= 33);
             r.put("speech", SpeechRecognizer.isRecognitionAvailable(getContext()));
             call.resolve(r);
         } catch (Exception e) {

@@ -24,6 +24,7 @@
   --navy: #1E3A8A;
   --accent: #3B82F6;
   --border: #334155;
+  --hi:#F2B705;--hit:#FFE27A;--ok:#9BE7BC;--no:#FFB4AB;--mute:#A8B3BF;
 }
 
 [data-theme="light"] {
@@ -33,55 +34,64 @@
   --navy: #16384F;
   --accent: #2563EB;
   --border: #CBD5E1;
+  --hi:#B07A00;--hit:#7A5200;--ok:#0E6B3A;--no:#9B1C13;--mute:#4B5866;
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{height:100%;margin:0;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--ink);font:600 20px/1.2 system-ui,Roboto,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%;transition:background 0.2s, color 0.2s}
+html,body{height:100%;margin:0;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--ink);font:600 calc(20px*var(--ts,1))/1.2 system-ui,Roboto,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%;transition:background 0.2s, color 0.2s}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:4px solid #F2B705;outline-offset:2px}
 
-/* Шапка (сетка).
-   Узкий экран: название отдельной строкой, ниже ряд кнопок; на главном экране 🎤 и «Азбука» — отдельным крупным рядом.
-   Широкий экран: кнопки 🎤 и «Азбука» (с подписями от 900 px) посередине шапки. На тяжёлом уровне «Азбуки» нет. */
-header{display:grid;gap:6px 4px;align-items:center;padding:8px 10px;background:var(--navy);color:#fff;
-  grid-template-columns:repeat(6,minmax(0,1fr));
-  grid-template-areas:"t t t t t t" "home mic abc set help ed"}
-header h1{grid-area:t;min-width:0;margin:0;padding:2px 4px 0;font-size:clamp(18px,5.6vw,24px);line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-.hb{min-width:0;min-height:50px;border-radius:14px;background:#ffffff26;color:#fff;font-size:clamp(20px,6vw,24px);display:flex;align-items:center;justify-content:center;gap:10px}
+/* Шапка (DESIGN.md): одна строка, порядок одинаковый во всех приложениях: логотип или 🏠 → ⌨️ 👁 🎤 → ✏️ ⚙️ ❓.
+   Главный экран: ⌨️ «Писать» и 👁 «По буквам» — крупным рядом ниже. Название раздела на узком экране — в начале страницы (.crumb), на широком — в шапке.
+   На узком экране ✏️ — только на главном. На тяжёлом уровне «По буквам» нет. */
+header{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;padding:6px 8px;background:linear-gradient(180deg,#22408F,var(--navy));color:#fff;border-bottom:3px solid #F2B705;flex:none}
+[data-theme="light"] header{background:var(--navy)}
+header h1{display:none;min-width:0;margin:0;padding:0 4px;font-size:calc(24px*var(--ts,1));line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{flex:1 1 0;min-width:0;min-height:52px;padding:0;border-radius:14px;border:2px solid #ffffff59;background:#ffffff1f;color:#fff;font-size:clamp(20px,6vw,24px);display:flex;align-items:center;justify-content:center;gap:10px}
 .hb[hidden]{display:none !important}
-#home{grid-area:home}#settingsBtn{grid-area:set}#helpBtn{grid-area:help}#gear{grid-area:ed}#micBtn{grid-area:mic}#abcBtn{grid-area:abc}
-#micBtn{background:#1F7A4D;color:#fff;font-weight:800;box-shadow:inset 0 0 0 2px #ffffffb3}   /* цвет кнопки «Да» внизу + тонкая светлая рамка */
-#abcBtn{background:#2B6CB0;color:#fff;font-weight:800;box-shadow:inset 0 0 0 2px #ffffffb3}
-.hb .lbl{display:none;font-size:clamp(14px,4.4vw,19px);line-height:1.15;text-align:left}
-body.no-abc header{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-areas:"t t t t t" "home mic set help ed"}
-/* главный экран: 4 кнопки в ряд (по 3 из 12 колонок), ниже 🎤 и «Азбука» в соотношении 7:5 */
-body.at-home header{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:"t t t t t t t t t t t t" "home home home set set set help help help ed ed ed" "mic mic mic mic mic mic mic abc abc abc abc abc";gap:6px 8px}
-body.at-home.no-abc header{grid-template-areas:"t t t t t t t t t t t t" "home home home set set set help help help ed ed ed" "mic mic mic mic mic mic mic mic mic mic mic mic"}
-body.at-home #micBtn,body.at-home #abcBtn{min-height:60px;padding:0 10px}
-body.at-home .hb .lbl{display:inline}
+#typeBtn{background:#1F7A4D;border-color:#ffffffb3;font-weight:800}   /* цвет кнопки «Да» внизу + светлая рамка */
+#abcBtn{background:#6B46C1;border-color:#ffffffb3;font-weight:800}
+.hb .lbl{display:none;min-width:0;font-size:min(calc(clamp(14px,4.4vw,19px)*var(--ts,1)),5.4vw);line-height:1.1;text-align:left;overflow-wrap:break-word;hyphens:auto}
+#home .logo{display:none;width:40px;height:40px;border-radius:9px;box-shadow:0 0 0 2px rgba(242,183,5,.7)}
+/* главный экран: на месте 🏠 — логотип; поверх открыто окно фразы — снова 🏠 */
+body.at-home:not(:has(#ov[style*="flex"])) #home{background:none;border-color:transparent}
+body.at-home:not(:has(#ov[style*="flex"])) #home .logo{display:block}
+body.at-home:not(:has(#ov[style*="flex"])) #home .ic{display:none}
+@media (max-width:639px){
+  body:not(.at-home) #gear{display:none}
+  body.at-home header{flex-wrap:wrap}
+  body.at-home #home{flex:0 0 48px;margin-right:auto}
+  body.at-home #micBtn,body.at-home #gear,body.at-home #settingsBtn,body.at-home #helpBtn{flex:0 1 min(60px,16.4vw)}
+  body.at-home #typeBtn,body.at-home #abcBtn{order:2;flex:1 1 40%;min-height:60px;padding:0 10px}
+  body.at-home #typeBtn .lbl,body.at-home #abcBtn .lbl{display:inline}
+}
+@media (max-width:340px){header{gap:4px;padding:5px 6px}}
+@media (max-width:300px){body.at-home:not(.no-abc) #typeBtn,body.at-home:not(.no-abc) #abcBtn{flex-direction:column;gap:1px;padding:2px 4px;line-height:1.1}body.at-home .hb .lbl{text-align:center}}
 @media (min-width:640px){
-  header,body.at-home header{grid-template-columns:56px auto minmax(0,1fr) auto auto minmax(0,1fr) repeat(3,56px);grid-template-areas:"home t . mic abc . set help ed";gap:8px}
-  body.no-abc header,body.at-home.no-abc header{grid-template-columns:56px auto minmax(0,1fr) auto minmax(0,1fr) repeat(3,56px);grid-template-areas:"home t . mic . set help ed"}
-  header h1{padding:0 4px;font-size:24px;white-space:nowrap;-webkit-line-clamp:1;line-clamp:1}
-  .hb,body.at-home .hb{min-height:56px}
-  #micBtn,#abcBtn,body.at-home #micBtn,body.at-home #abcBtn{min-height:56px;padding:0 22px}
-  .hb .lbl,body.at-home .hb .lbl{display:none}
+  header{gap:8px}
+  header h1{display:block;flex:1 1 auto}
+  .hb,body.at-home .hb{flex:0 0 56px;min-height:56px}
+  #typeBtn,#abcBtn,#micBtn{flex:0 0 auto;padding:0 14px}
+  .crumb,body.at-home header h1{display:none}
+  body.at-home #home{margin-right:auto}
 }
 @media (min-width:900px){
-  .hb .lbl,body.at-home .hb .lbl{display:inline;white-space:nowrap}
+  .hb .lbl{display:inline;white-space:nowrap}
 }
+.crumb{margin:0 2px 8px;font-size:calc(18px*var(--ts,1));font-weight:700;line-height:1.2;color:var(--mute);overflow-wrap:break-word;hyphens:auto}
 
 #stage{flex:1;position:relative;min-height:0}
 main{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:10px}
-.sec{margin:8px 2px 4px;font-size:18px;opacity:.8;font-weight:700}
+.sec{margin:8px 2px 4px;font-size:calc(18px*var(--ts,1));opacity:.8;font-weight:700}
 
 .tile{min-width:0;min-height:120px;border-radius:18px;border:3px solid var(--c);background:color-mix(in srgb, var(--c) 20%, var(--card-bg));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 6px;font-size:clamp(15px,4.8vw,22px);font-weight:700;text-align:center;overflow-wrap:break-word;color:var(--ink)}
 .tile .em{font-size:clamp(40px,12vw,52px);line-height:1}
 .tile img,.big img{width:clamp(64px,22vw,96px);height:clamp(64px,22vw,96px);object-fit:cover;border-radius:14px}
 
-.say{width:100%;min-height:64px;margin-bottom:10px;border-radius:16px;background:var(--navy);color:#fff;font-size:clamp(18px,5.4vw,22px);padding:10px;text-align:left;overflow-wrap:anywhere}
+.say{width:100%;min-height:64px;margin-bottom:10px;border-radius:16px;background:var(--navy);color:#fff;font-size:calc(clamp(18px,5.4vw,22px)*var(--ts,1));padding:10px;text-align:left;overflow-wrap:anywhere}
 
 .build{padding:10px 14px;margin-bottom:10px;border-radius:16px;border:2px dashed var(--border);background:var(--card-bg)}
 .build .bl{font-size:14px;opacity:.7;font-weight:700;margin-bottom:2px}
@@ -94,7 +104,7 @@ main{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:10px}
 .big img{width:140px;height:140px}
 
 .row{display:flex;gap:10px;width:100%;flex-wrap:wrap;justify-content:center}
-.chip{min-height:52px;padding:0 16px;border-radius:26px;background:var(--card-bg);border:2px solid var(--navy);color:var(--ink);font-size:18px}
+.chip{min-height:52px;padding:0 16px;border-radius:26px;background:var(--card-bg);border:2px solid var(--navy);color:var(--ink);font-size:calc(18px*var(--ts,1))}
 .chip.on{background:var(--navy);color:#fff}
 
 .ans{flex:1 1 130px;min-width:0;min-height:96px;border-radius:20px;font-size:clamp(22px,7vw,28px);color:#fff;font-weight:800}
@@ -102,7 +112,7 @@ main{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:10px}
 
 /* Нижняя панель: 6 равных колонок, ничего не вылезает за экран */
 #bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px 4px;background:var(--card-bg);border-top:2px solid var(--border)}
-#bar button{min-width:0;min-height:64px;padding:2px 1px;border-radius:12px;font-size:clamp(11px,3.3vw,14px);letter-spacing:-.3px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:color-mix(in srgb, var(--navy) 15%, var(--card-bg));color:var(--ink);font-weight:700;overflow:hidden}
+#bar button{min-width:0;min-height:64px;padding:2px 1px;border-radius:12px;font-size:max(clamp(11px,3.3vw,14px),min(calc(clamp(11px,3.3vw,14px)*var(--ts,1)),max(11px,4vw)));letter-spacing:-.3px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:color-mix(in srgb, var(--navy) 15%, var(--card-bg));color:var(--ink);font-weight:700;overflow:hidden}
 #bar button span{max-width:100%;overflow-wrap:anywhere;hyphens:auto;text-align:center}   /* длинная подпись — в две строки, а не обрезается */
 #bar .i{font-size:clamp(18px,5.4vw,22px)}
 body.bar-nolbl #bar button span:not(.i){display:none}
@@ -111,45 +121,48 @@ body.bar-nolbl #bar .i{font-size:clamp(26px,8vw,32px)}
 #bar .no{background:#B3261E;color:#fff}
 #bar .hp{background:#B3261E;color:#fff}
 
+@media (max-width:300px){#bar{gap:3px;padding:6px 3px}#bar button{padding:2px 0;letter-spacing:-.4px}}
+
 /* Модальные окна: Редактор и Настройки */
-.modal{position:fixed;inset:0;background:var(--bg);color:var(--ink);display:none;overflow-y:auto;overflow-x:hidden;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));z-index:20;font-size:17px;font-weight:500}
-.modal h2{margin-top:0;font-size:24px}
+.modal{position:fixed;inset:0;background:var(--bg);color:var(--ink);display:none;overflow-y:auto;overflow-x:hidden;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));z-index:20;font-size:calc(17px*var(--ts,1));font-weight:500}
+.modal h2{margin-top:0;font-size:min(calc(24px*var(--ts,1)),6.4vw)}
 .modal label{display:block;margin:12px 0 4px;font-weight:700}
 .modal input[type=text],.modal input[type=password],.modal input[type=range],.modal select{width:100%;font:inherit;padding:10px;border:2px solid var(--border);border-radius:10px;background:var(--card-bg);color:var(--ink)}
 .modal .row{margin:14px 0}
-.modal button{min-height:50px;padding:0 16px;border-radius:12px;background:var(--navy);color:#fff;font-weight:700}
-.modal button.d{background:#B3261E}
-.modal .note{opacity:.75;font-size:15px}
+.modal button{min-height:52px;padding:4px 14px;border-radius:14px;border:2px solid var(--border);background:var(--card-bg);color:var(--ink);font-weight:700;overflow-wrap:break-word;hyphens:auto}
+.modal button.d{border-color:var(--no);color:var(--no)}
+.modal .note{color:var(--mute);font-size:calc(15px*var(--ts,1))}
 .range-val{float:right;font-weight:normal;opacity:0.8}
-.modal h3{font-size:19px;margin:20px 0 6px}
+.modal h3{font-size:calc(19px*var(--ts,1));margin:20px 0 6px}
 .modal p,.modal ul{margin:6px 0;line-height:1.45}
 .modal ul{padding-left:22px}
 /* Справка: пункты-оглавление (нажатие на заголовок раскрывает текст) */
-#help details.hi{border-bottom:1px solid var(--border)}
-#help details.hi>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 2px;font-size:19px;font-weight:700;line-height:1.3}
+#help details.hi{border:2px solid var(--border);border-radius:14px;margin:8px 0;padding:0 12px}
+#help details.hi>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1.2em minmax(0,1fr);column-gap:6px;align-items:center;min-height:52px;padding:8px 0;font-size:calc(19px*var(--ts,1));font-weight:700;line-height:1.25;overflow-wrap:break-word;hyphens:auto}
 #help details.hi>summary::-webkit-details-marker{display:none}
-#help details.hi>summary::before{content:'▶';flex:none;font-size:14px;opacity:.75;width:16px}
+#help details.hi>summary::before{content:'▶';font-size:16px;color:var(--mute)}
 #help details.hi[open]>summary::before{content:'▼'}
-#help details.hi>:not(summary){margin-left:26px}
+#help details.hi>:not(summary){overflow-wrap:break-word;hyphens:auto}
 #help details.hi[open]{padding-bottom:10px}
-#help .hexp,#help .hall{display:block;width:100%;min-height:52px;margin:8px 0;border-radius:12px;border:2px solid var(--border);background:var(--card-bg);color:var(--ink);font-size:17px;font-weight:700;padding:6px 12px}
-#help .hall{margin-top:18px;min-height:60px;font-size:19px}
-#help .htour{display:block;width:100%;min-height:56px;margin:4px 0 10px;border-radius:12px;border:0;background:#1F5FA8;color:#fff;font-size:18px;font-weight:800;padding:6px 12px}
+#help .hexp,#help .hall{display:block;width:100%;min-height:52px;margin:8px 0;border-radius:12px;border:2px solid var(--border);background:var(--card-bg);color:var(--ink);font-size:calc(17px*var(--ts,1));font-weight:700;padding:6px 12px}
+#help .hall{margin-top:18px;min-height:60px;font-size:calc(19px*var(--ts,1))}
+#help .htour{display:block;width:100%;min-height:56px;margin:4px 0 10px;border-radius:14px;border:2px solid var(--hi);background:var(--card-bg);color:var(--hit);font-size:calc(18px*var(--ts,1));font-weight:700;padding:6px 12px}
 /* 🎓 Обучение: затемнение с «окном» вокруг объясняемого элемента и окно текста */
-#tourHole{position:fixed;z-index:90;pointer-events:none;border:3px solid #FFD54A;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.62)}
-#tourBox{position:fixed;z-index:91;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(92vw,520px);max-height:62vh;overflow-y:auto;background:var(--card-bg);color:var(--ink);border:3px solid #FFD54A;border-radius:16px;padding:12px 14px;font-size:clamp(18px,5vw,22px);line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)}
-#tourBox .tsub{font-size:15px;opacity:.8;margin-bottom:4px}
+#tourHole{position:fixed;z-index:90;pointer-events:none;border:3px solid #F2B705;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.62)}
+#tourBox{position:fixed;z-index:91;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(92vw,520px);max-height:62vh;overflow-y:auto;background:var(--card-bg);color:var(--ink);border:3px solid #F2B705;border-radius:16px;padding:12px 14px;font-size:calc(clamp(18px,5vw,22px)*var(--ts,1));line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#tourBox .tsub{font-size:calc(15px*var(--ts,1));opacity:.8;margin-bottom:4px}
 #tourBox .tbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-#tourBox .tbtns button{flex:1 1 0;min-width:min-content;min-height:52px;border-radius:12px;border:2px solid var(--border);background:var(--bg);color:var(--ink);font-size:18px;font-weight:800;padding:4px 12px}
-#tourBox .tbtns button.go{background:#1F7A4D;border-color:#1F7A4D;color:#fff}
+#tourBox .tbtns button{flex:1 1 0;min-width:min-content;min-height:52px;border-radius:12px;border:2px solid var(--border);background:var(--bg);color:var(--ink);font-size:calc(clamp(14px,4.4vw,19px)*var(--ts,1));font-weight:700;padding:4px 8px}
+#tourBox .tbtns button.go{border-color:var(--hi);color:var(--hit)}
 #tourBox.compact>:not(.tbtns){display:none}
 #tourBox.compact .tbtns{margin-top:0}
 #tourBox.compact{padding:8px 10px}
 .modal li{margin:5px 0}
 .helphead{position:sticky;top:-16px;z-index:2;display:flex;gap:10px;align-items:center;justify-content:space-between;margin:-16px -16px 8px;padding:10px 16px;background:var(--bg);border-bottom:2px solid var(--border)}
-.helphead h2{margin:0;font-size:22px;min-width:0}
-/* узкий экран и крупный шрифт: кнопка «Закрыть» уходит на следующую строку, а не за край */
-.helphead{flex-wrap:wrap}.helphead>button{margin-left:auto;flex:none}
+.helphead h2{margin:0;flex:1 1 0;min-width:0;line-height:1.15;overflow-wrap:break-word;hyphens:auto}
+/* заголовок и «✕ Закрыть» — всегда в одной строке: буквы заголовка подбирает fitWord() */
+.helphead>button{margin-left:auto;flex:none;white-space:nowrap;font-size:min(calc(17px*var(--ts,1)),5vw)}
+@media (max-width:300px){.helphead h2 .e{display:none}.helphead>button{padding:4px 8px;font-size:min(calc(17px*var(--ts,1)),6.4vw)}}
 .modal .chk{display:flex;align-items:flex-start;gap:12px;font-weight:600;margin:14px 0}
 .modal input[type=checkbox]{width:26px;height:26px;flex:none;margin-top:1px}
 .modal button.wide{width:100%;margin:6px 0}
@@ -161,26 +174,26 @@ body.bar-nolbl #bar .i{font-size:clamp(26px,8vw,32px)}
 .sec.fh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .rec{background:#B3261E !important;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.6}}
-.sug{width:100%;display:flex;gap:12px;align-items:center;text-align:left;min-height:68px;border-radius:16px;border:3px solid var(--accent);background:var(--card-bg);color:var(--ink);font-size:clamp(19px,5.6vw,24px);font-weight:700;padding:8px 12px;margin:8px 0;overflow-wrap:anywhere}
+.sug{width:100%;display:flex;gap:12px;align-items:center;text-align:left;min-height:68px;border-radius:16px;border:3px solid var(--accent);background:var(--card-bg);color:var(--ink);font-size:calc(clamp(19px,5.6vw,24px)*var(--ts,1));font-weight:700;padding:8px 12px;margin:8px 0;overflow-wrap:anywhere}
 .sug .em{font-size:32px;flex:none}
 #micGo,#showMic{background:#1F7A4D;color:#fff;width:100%;min-height:76px}
 #micGo.rec,#showMic.rec{background:#B3261E}
 #showCont{width:100%;min-height:64px;margin:12px 0}#showCont.on{background:#B3261E;color:#fff;min-height:76px}#showMic[hidden]{display:none}
 .showbox.cont{height:40vh;height:40dvh;overflow-y:auto;overscroll-behavior:contain}
-#hearBody label{display:block;margin:10px 0 4px;font-weight:700;font-size:17px}
+#hearBody label{display:block;margin:10px 0 4px;font-weight:700;font-size:calc(17px*var(--ts,1))}
 #hearBody label.chk{display:flex;align-items:flex-start;gap:12px;font-weight:600;margin:12px 0}
-#hearBody input[type=text]{width:100%;font:inherit;font-size:18px;font-weight:500;padding:10px;border:2px solid var(--border);border-radius:10px;background:var(--card-bg);color:var(--ink)}
+#hearBody input[type=text]{width:100%;font:inherit;font-size:calc(18px*var(--ts,1));font-weight:500;padding:10px;border:2px solid var(--border);border-radius:10px;background:var(--card-bg);color:var(--ink)}
 #hearBody input[type=checkbox]{width:26px;height:26px;flex:none;margin-top:1px}
-#hearBody h3{font-size:19px;margin:16px 0 6px}
+#hearBody h3{font-size:calc(19px*var(--ts,1));margin:16px 0 6px}
 .tabs{display:flex;gap:8px;margin:0 0 6px}
-.tab{flex:1;min-width:0;min-height:50px;border-radius:12px;border:2px solid var(--border);background:var(--card-bg);color:var(--ink);font-weight:600;font-size:16px;padding:4px 8px;opacity:.8;hyphens:auto;overflow-wrap:break-word}
-@media (max-width:330px){.tab{font-size:14px;padding:4px 5px}}
+.tab{flex:1;min-width:0;min-height:50px;border-radius:12px;border:2px solid var(--border);background:var(--card-bg);color:var(--ink);font-weight:600;font-size:max(16px,min(calc(16px*var(--ts,1)),5vw));padding:4px 8px;opacity:.8;hyphens:auto;overflow-wrap:break-word}
+@media (max-width:330px){.tab{font-size:calc(14px*var(--ts,1));padding:4px 5px}}
 .tab.on{background:#1F7A4D;color:#fff;border-color:#1F7A4D;font-weight:800;opacity:1;box-shadow:inset 0 0 0 2px #ffffffb3}
 .tab.on::before{content:'✔ '}
 .notebox{margin:2px 0 8px}
-.notebox .note{margin:2px 4px;font-size:15px;font-weight:500;opacity:.85;line-height:1.35}
+.notebox .note{margin:2px 4px;font-size:calc(15px*var(--ts,1));font-weight:500;opacity:.85;line-height:1.35}
 .notebox .note.clamp{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.lnk{background:none;border:0;color:var(--accent);font-weight:700;font-size:17px;padding:4px 4px;min-height:44px;text-align:left;display:flex;align-items:center;gap:8px}
+.lnk{background:none;border:0;color:var(--accent);font-weight:700;font-size:calc(17px*var(--ts,1));padding:4px 4px;min-height:44px;text-align:left;display:flex;align-items:center;gap:8px}
 .lnk .arr{font-size:26px;line-height:1}
 .hbuild{position:sticky;top:0;z-index:2;background:var(--bg);border:3px solid var(--navy);border-radius:16px;padding:8px;margin:6px 8px 10px}
 .hbuild .chip{min-height:48px;margin:3px 4px 3px 0;font-weight:700}
@@ -193,7 +206,7 @@ body.bar-nolbl #bar .i{font-size:clamp(26px,8vw,32px)}
 .hbuild .ctl .cnt{opacity:.85}
 .hbuild .arr{font-size:26px;line-height:1;flex:0 0 auto}
 .hbuild.simple{scroll-margin-top:8px;position:static;max-height:none;overflow:visible;margin:8px 0 12px}
-.hbuild.simple .chip{min-height:54px;font-size:20px}
+.hbuild.simple .chip{min-height:54px;font-size:calc(20px*var(--ts,1))}
 .hbuild.simple .row{margin-top:8px}
 .chip.q{border-style:dashed;border-width:3px;border-color:var(--accent)}
 .chip.pick.online{background:transparent;color:var(--ink);border:3px solid var(--accent)}
@@ -221,15 +234,15 @@ body.bar-nolbl #bar .i{font-size:clamp(26px,8vw,32px)}
 .showbox{min-height:0;margin:8px 0;padding:12px 16px;border:3px solid var(--accent);border-radius:18px;background:var(--card-bg);color:var(--ink);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .showbox .interim{opacity:.55;font-style:italic;font-weight:600}
 .showbox .hl{background:#F2B705;color:#1B1B1B;border-radius:6px;padding:0 3px}
-.hrow{width:100%;text-align:left;min-height:48px;padding:8px 12px;margin:4px 0;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);color:var(--ink);font-size:18px;font-weight:600;overflow-wrap:anywhere}
-.mini{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);color:var(--ink);font-size:18px;font-weight:700}
+.hrow{width:100%;text-align:left;min-height:48px;padding:8px 12px;margin:4px 0;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);color:var(--ink);font-size:calc(18px*var(--ts,1));font-weight:600;overflow-wrap:anywhere}
+.mini{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);color:var(--ink);font-size:calc(18px*var(--ts,1));font-weight:700}
 [data-size="l"] .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
 [data-size="l"] .tile{min-height:170px;font-size:clamp(18px,5.6vw,26px)}
 [data-size="xl"] .grid{grid-template-columns:1fr}
 [data-size="xl"] .tile{min-height:150px;font-size:clamp(22px,7vw,30px)}
 .letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px}
 .lt{min-height:62px;border-radius:14px;background:var(--card-bg);border:2px solid var(--navy);color:var(--ink);font-size:26px;font-weight:800}
-.wd{min-height:64px;padding:6px 10px;border-radius:14px;background:var(--card-bg);border:3px solid var(--accent);color:var(--ink);font-size:clamp(20px,6vw,26px);font-weight:700;overflow-wrap:anywhere}
+.wd{min-height:64px;padding:6px 10px;border-radius:14px;background:var(--card-bg);border:3px solid var(--accent);color:var(--ink);font-size:max(clamp(20px,6vw,26px),min(calc(clamp(20px,6vw,26px)*var(--ts,1)),6.4vw));font-weight:700;overflow-wrap:anywhere}
 .pfx{font-size:clamp(30px,9vw,40px);font-weight:800}
 .abcwrap{display:flex;flex-direction:column;min-height:100%}
 .abcres{flex:1 0 auto}
@@ -255,31 +268,31 @@ body.bar-nolbl #bar .i{font-size:clamp(26px,8vw,32px)}
 .sylw{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}
 .syl{min-height:70px;min-width:64px;padding:0 14px;border-radius:16px;background:var(--navy);color:#fff;font-size:clamp(26px,8vw,36px);font-weight:800}
 .bars{display:flex;gap:6px;align-items:flex-end;height:96px;margin:8px 0}
-.bars .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:12px;gap:2px}
+.bars .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:max(12px,min(calc(12px*var(--ts,1)),4vw));gap:2px}
 .bars i{display:block;width:100%;background:var(--accent);border-radius:6px 6px 0 0}
-.dl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:16px}
+.dl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:calc(16px*var(--ts,1))}
 .dl b{flex:none}
 /* Служебные строки на экранах (статус, подсказки) — приглушённые, как в настройках */
-main .note,#stage .note{font-size:16px;font-weight:500;opacity:.8;line-height:1.35;margin:4px 2px}
+main .note,#stage .note{font-size:calc(16px*var(--ts,1));font-weight:500;opacity:.8;line-height:1.35;margin:4px 2px}
 /* Настройки: сворачиваемые группы, открыта одна */
-.sg{border:2px solid var(--border);border-radius:14px;margin:10px 0;background:var(--card-bg);overflow:hidden}
-.modal .sgh{width:100%;min-height:60px;display:flex;align-items:center;gap:12px;text-align:left;background:transparent;color:var(--ink);border-radius:0;padding:8px 14px;font-size:19px;font-weight:700}
-.sgh .arr{font-size:22px;flex:none;width:24px;text-align:center}
+.sg{border:2px solid var(--border);border-radius:14px;margin:8px 0;overflow:hidden}
+.modal .sgh{width:100%;min-height:60px;display:flex;align-items:center;gap:8px;text-align:left;border:0;background:transparent;color:var(--ink);border-radius:12px;padding:8px 10px;font-size:calc(19px*var(--ts,1));font-weight:700}
+.sgh .arr{font-size:16px;color:var(--mute);flex:none;width:18px;text-align:center}
 .sgh .sgt{display:flex;flex-direction:column;min-width:0;gap:2px}
-.sgh .sgs{font-size:14px;font-weight:500;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sg.open .sgh{background:color-mix(in srgb,var(--navy) 22%,var(--card-bg))}
+.sgh .sgs{font-size:calc(15px*var(--ts,1));font-weight:500;color:var(--mute);overflow-wrap:anywhere}
+.sg.open{border-color:var(--accent)}
 .sgb{display:none;padding:2px 14px 14px}
 .sg.open .sgb{display:block}
 /* «ℹ️ О приложении» */
-#aboutBox h3{font-size:21px;margin:8px 0 2px}
-#aboutBox .abv{font-size:16px;opacity:.8;margin:0 0 10px}
-#aboutBox p{font-size:17px;line-height:1.4;margin:8px 0}
-#aboutBox ul{margin:6px 0 10px;padding-left:22px;font-size:17px;line-height:1.4}
-#aboutBox li{margin:4px 0}
-#aboutBox a{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;margin:8px 0;border:2px solid var(--border);border-radius:12px;color:var(--ink);background:transparent;text-decoration:none;font-size:17px;font-weight:700;overflow-wrap:anywhere}
-#aboutBox a small{display:block;font-weight:500;opacity:.75;font-size:14px}
-#aboutBox .ablic{font-size:15px;opacity:.85}
-.modal h4{font-size:17px;margin:18px 0 4px}
+#aboutBox h3{font-size:calc(21px*var(--ts,1));margin:8px 0 2px}
+#aboutBox .abv{font-size:calc(16px*var(--ts,1));opacity:.8;margin:0 0 10px}
+#aboutBox p{font-size:calc(17px*var(--ts,1));line-height:1.4;margin:8px 0}
+#aboutBox ul{margin:6px 0 10px;padding-left:22px;font-size:calc(17px*var(--ts,1));line-height:1.4}
+#aboutBox li{margin:4px 0}#aboutBox p,#aboutBox li,#aboutBox a,#aboutBox a small,.modal p,.modal li,.modal h3,.modal h4,.modal label{overflow-wrap:break-word;hyphens:auto}
+#aboutBox a>*{min-width:0}#aboutBox a{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;margin:8px 0;border:2px solid var(--border);border-radius:12px;color:var(--ink);background:transparent;text-decoration:none;font-size:calc(17px*var(--ts,1));font-weight:700;overflow-wrap:anywhere}
+#aboutBox a small{display:block;font-weight:500;opacity:.75;font-size:calc(14px*var(--ts,1))}
+#aboutBox .ablic{font-size:calc(15px*var(--ts,1));opacity:.85}
+.modal h4{font-size:calc(17px*var(--ts,1));margin:18px 0 4px}
 /* «Говорит собеседник»: слова нажимаются, рядом со знакомыми словами — эмодзи */
 .showbox .w{cursor:pointer;border-radius:6px}
 .showbox .emo{font-size:.75em;margin:0 .1em 0 .15em;font-style:normal}
@@ -287,22 +300,21 @@ main .note,#stage .note{font-size:16px;font-weight:500;opacity:.8;line-height:1.
 .qr .chip{flex:1 1 40%;min-height:56px;font-weight:700}
 .undo{min-height:48px;margin:6px 0;border-radius:12px;background:var(--card-bg);border:2px solid var(--accent);color:var(--ink);font-weight:700;padding:0 14px}
 .fnp{margin:6px 0 8px;padding:6px 8px 8px;border:2px dashed var(--accent);border-radius:14px}
-.fnl{font-size:14px;font-weight:700;opacity:.75;margin:6px 2px 2px}
+.fnl{font-size:calc(14px*var(--ts,1));font-weight:700;opacity:.75;margin:6px 2px 2px}
 .fnp .chip{min-height:50px;margin:3px 4px 3px 0;font-weight:700}
 .fnbtn{width:100%;display:flex;align-items:center;gap:8px;text-align:left;margin:6px 0}
 .chip.sel{outline:4px solid #F2B705;outline-offset:2px}
 .slotbox .chip{max-width:100%;overflow-wrap:anywhere;line-height:1.15;padding:6px 14px}
 .hbuild.editing{position:static;max-height:none;overflow:visible}
-.typin{display:block;width:100%;font:inherit;font-size:20px;font-weight:600;padding:10px 12px;margin:8px 0 4px;border:3px solid var(--accent);border-radius:12px;background:var(--card-bg);color:var(--ink);user-select:text}
+.typin{display:block;width:100%;font:inherit;font-size:calc(20px*var(--ts,1));font-weight:600;padding:10px 12px;margin:8px 0 4px;border:3px solid var(--accent);border-radius:12px;background:var(--card-bg);color:var(--ink);user-select:text}
 .hwrap .sug{flex:1 1 auto;min-width:0;margin:0}
-.iab{flex:none;background:#F2B705;color:#1A1A1A;padding:6px 8px 8px 12px;font-size:15px;font-weight:700;line-height:1.25}
+.iab{flex:none;background:#151C24;color:#EEF2F5;border:3px solid #F2B705;padding:6px 8px 8px 12px;font-size:calc(15px*var(--ts,1));font-weight:700;line-height:1.25}
 .iab .top{display:flex;align-items:flex-start;gap:6px;margin-bottom:6px}
 .iab p{margin:4px 0 0;flex:1;min-width:0}
 .iab .row{display:flex;flex-wrap:wrap;gap:6px}
 .iab button,.iab a{flex:1 1 0;min-width:min-content;min-height:44px;border-radius:10px;border:0;font:inherit;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 10px;text-decoration:none}
-.iab .go{background:#16384F;color:#fff}
-.iab .cp{background:#fff;color:#1A1A1A}
-.iab .x{flex:0 0 auto;background:transparent;color:#1A1A1A;font-size:22px;min-width:44px;min-height:40px;padding:0}
+.iab .go,.iab .cp{background:#1E293B;border:2px solid #334155;color:#EEF2F5}.iab .go{border-color:#F2B705;color:#FFE27A}
+.iab .x{flex:0 0 auto;background:transparent;color:#FFE27A;font-size:22px;min-width:44px;min-height:40px;padding:0}
 /* Отклик на нажатие: кнопка «вдавливается» и подсвечивается */
 button{transition:transform .08s ease,filter .08s ease}
 button.prs:not(.chip){transform:scale(.95);filter:brightness(1.25) saturate(1.15)}
@@ -315,19 +327,19 @@ button.prs:not(.chip){transform:scale(.95);filter:brightness(1.25) saturate(1.15
 /* Окно «Сказано»: крупная фраза, размер A−/A+ */
 #ov .said{max-width:100%;font-weight:800;line-height:1.15;overflow-wrap:anywhere}
 #ov .srow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-#ov .srow button{flex:0 1 auto;min-width:56px;min-height:48px;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);color:var(--ink);font-weight:700;padding:0 12px}
+#ov .srow button{font-size:min(calc(20px*var(--ts,1)),7.4vw);flex:0 1 auto;min-width:56px;min-height:48px;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);color:var(--ink);font-weight:700;padding:0 12px}
 /* Показать собеседнику: фраза на весь экран, можно перевернуть */
 #bigShow{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:12px}
 #bigShow .bs-t{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;line-height:1.1;overflow:hidden;overflow-wrap:normal;word-break:normal;hyphens:manual;transition:transform .2s}   /* слова не рвутся: шрифт уменьшается, пока самое длинное слово не поместится */
 #bigShow.flip .bs-t{transform:rotate(180deg)}
 #bigShow .row{display:flex;gap:8px}
-#bigShow .row button{flex:1 1 0;min-width:min-content;min-height:56px;border-radius:14px;background:var(--navy);color:#fff;font-weight:800;font-size:18px}
+#bigShow .row button{flex:1 1 0;min-width:min-content;min-height:56px;border-radius:14px;background:var(--navy);color:#fff;font-weight:800;font-size:calc(18px*var(--ts,1))}
 /* Сигнал «Помощь»: звонок близкому */
-#ov.red .call{display:flex;align-items:center;justify-content:center;gap:10px;width:min(100%,420px);min-height:72px;border-radius:18px;background:#fff;color:#7A1510;font-weight:800;font-size:clamp(20px,6vw,26px);text-decoration:none;padding:6px 14px;text-align:center}
+#ov.red .call{display:flex;align-items:center;justify-content:center;gap:10px;width:min(100%,420px);min-height:72px;border-radius:18px;background:#fff;color:#7A1510;font-weight:800;font-size:calc(clamp(20px,6vw,26px)*var(--ts,1));text-decoration:none;padding:6px 14px;text-align:center}
 #ov.red .ans{flex:0 0 auto;width:min(100%,420px);min-height:80px}
 /* ✉️ сообщение близкому: окно «Сказано» и экран «Помощь» */
 #ov .sendrow{display:flex;flex-direction:column;gap:8px;width:min(100%,420px)}
-#ov .send{flex:0 0 auto;width:min(100%,420px);min-height:60px;border-radius:16px;border:0;background:#1F7A4D;color:#fff;font-weight:800;font-size:clamp(17px,5vw,21px);padding:6px 14px;overflow-wrap:anywhere}
+#ov .send{flex:0 0 auto;width:min(100%,420px);min-height:60px;border-radius:16px;border:0;background:#1F7A4D;color:#fff;font-weight:800;font-size:calc(clamp(17px,5vw,21px)*var(--ts,1));padding:6px 14px;overflow-wrap:anywhere}
 #ov.red .send{min-height:72px;background:#fff;color:#1F5C3A}
 /* Редактор: фото плитки */
 .edpic{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}
@@ -347,45 +359,17 @@ html,body{overscroll-behavior-y:none}
 /* Списки внутри #main (слова на букву, «Мои фразы», таблица «По буквам»): прокручиваются сами, а дойдя до края —
    передают прокрутку экрану (#main). С contain жест по пустому списку «застревал» (v7, найдено пользователем). */
 #quick{overscroll-behavior-x:contain}
-/* ===================== «Мій голос»: шапка =====================
-   Узкий экран: название строкой выше, ниже шесть кнопок 🏠 ⌨️ 🔤 🎤 ⚙️ ❓ (✏️ только на главном экране).
-   Главный экран: 🏠 🎤 ⚙️ ❓ ✏️ в ряд, ниже крупные «⌨️ Писать» и «Азбука». */
-header{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-areas:"t t t t t t" "home type abc mic set help"}
-body.no-abc header{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-areas:"t t t t t" "home type mic set help"}
-body:not(.at-home) #gear{display:none}
-#typeBtn{grid-area:type;background:#1F7A4D;color:#fff;font-weight:800;box-shadow:inset 0 0 0 2px #ffffffb3}
-#micBtn{background:#ffffff26;box-shadow:none;font-weight:700}
-body.at-home header{grid-template-columns:repeat(10,minmax(0,1fr));grid-template-areas:"t t t t t t t t t t" "home home mic mic set set help help ed ed" "type type type type type abc abc abc abc abc";gap:6px 8px}
-body.at-home.no-abc header{grid-template-areas:"t t t t t t t t t t" "home home mic mic set set help help ed ed" "type type type type type type type type type type"}
-body.at-home #typeBtn,body.at-home #abcBtn{min-height:60px;padding:0 10px}
-body.at-home #micBtn{min-height:50px;padding:0}
-body.at-home #micBtn .lbl{display:none}
-@media (min-width:640px){
-  header,body.at-home header{grid-template-columns:56px auto minmax(0,1fr) auto auto auto minmax(0,1fr) repeat(3,56px);grid-template-areas:"home t . type abc mic . set help ed";gap:8px}
-  body.no-abc header,body.at-home.no-abc header{grid-template-columns:56px auto minmax(0,1fr) auto auto minmax(0,1fr) repeat(3,56px);grid-template-areas:"home t . type mic . set help ed"}
-  body:not(.at-home) #gear{display:flex}
-  #typeBtn,body.at-home #typeBtn,body.at-home #micBtn{min-height:56px;padding:0 22px}
-  body.at-home #micBtn .lbl{display:none}
-}
-@media (min-width:900px){
-  body.at-home #micBtn .lbl,#micBtn .lbl{display:inline}
-}
-
 /* Главный экран: «Да / Нет», «Мои фразы», «Карточка» */
 .mvhome{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
-.mvh{min-width:0;min-height:68px;border-radius:16px;background:var(--card-bg);border:2px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;font-size:clamp(13px,4vw,17px);line-height:1.1;overflow-wrap:anywhere;text-align:center}
+.mvh{min-width:0;min-height:68px;border-radius:16px;background:var(--card-bg);border:2px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;font-size:max(clamp(13px,4vw,17px),min(calc(clamp(13px,4vw,17px)*var(--ts,1)),4.6vw));line-height:1.1;overflow-wrap:anywhere;text-align:center}
 .mvh .ic{font-size:clamp(22px,7vw,28px)}
 
 /* Быстрые реплики */
 #quick{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px 6px 4px;background:var(--card-bg);border-top:2px solid var(--border);scrollbar-width:thin;flex:0 0 auto}
 #quick[hidden]{display:none}
-#quick .qb{flex:0 0 auto;min-height:48px;padding:0 14px;font-size:clamp(15px,4.4vw,17px);white-space:nowrap;border-radius:24px}
+#quick .qb{flex:0 0 auto;min-height:48px;padding:0 14px;font-size:calc(clamp(15px,4.4vw,17px)*var(--ts,1));white-space:nowrap;border-radius:24px}
 
 /* ⌨️ Писать: сверху текст и «Сказать», ниже подсказки и кнопки, клавиатура занимает остаток экрана */
-body.typing header h1{display:none}
-body.typing header{grid-template-areas:"home type abc mic set help"}
-body.typing.no-abc header{grid-template-areas:"home type mic set help"}
-@media (min-width:640px){body.typing header,body.typing.no-abc header{grid-template-areas:"home t . type abc mic . set help ed"}body.typing header h1{display:block}body.typing.no-abc header{grid-template-areas:"home t . type mic . set help ed"}}
 .tywrap{display:flex;flex-direction:column;gap:6px;min-height:100%}
 .tyhead{position:sticky;top:-10px;z-index:4;display:flex;flex-direction:column;gap:6px;flex:0 0 auto;margin:-10px -10px 0;padding:10px 10px 4px;background:var(--bg)}
 .tytop{display:flex;gap:6px;flex:0 0 auto}
@@ -398,14 +382,14 @@ body.typing.no-abc header{grid-template-areas:"home type mic set help"}
 .tytop .tysay .ic{font-size:1.3em}
 .tytop .tysay:disabled{opacity:.45}
 .tysug{display:flex;gap:6px;flex:0 0 auto;min-height:50px}
-.tysug .tyw{flex:1 1 0;min-width:0;min-height:50px;padding:0 6px;font-size:clamp(16px,4.8vw,21px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:14px}
+.tysug .tyw{flex:1 1 0;min-width:0;min-height:50px;padding:0 6px;font-size:max(clamp(16px,4.8vw,21px),min(calc(clamp(16px,4.8vw,21px)*var(--ts,1)),6vw));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:14px}
 .tysug.empty{min-height:0}
 .tysug .tyglobe{flex:0 0 50px;min-height:50px;padding:0;font-size:22px;border-radius:14px}
 .tysug.onl{overflow-x:auto;overscroll-behavior:contain}
 .tysug.onl .tyw{flex:0 0 auto;max-width:none}
 .tysug .tyinfo{opacity:.75}
 .tyact,.tyopts{display:flex;gap:5px;flex:0 0 auto}
-.tyb{flex:1 1 0;min-width:0;min-height:46px;padding:2px 4px;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);color:var(--ink);font-size:clamp(12px,3.6vw,16px);font-weight:700;line-height:1.05;overflow-wrap:anywhere}
+.tyb{flex:1 1 0;min-width:0;min-height:46px;padding:2px 4px;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);color:var(--ink);font-size:max(clamp(12px,3.6vw,16px),min(calc(clamp(12px,3.6vw,16px)*var(--ts,1)),4.4vw));font-weight:700;line-height:1.05;overflow-wrap:anywhere}
 .tyb:disabled{opacity:.4}
 @media (max-width:440px){.tyact .tyb .w{display:none}.tyact .tyb{font-size:22px}}
 @media (max-width:340px){.tyact .tyb{font-size:19px;padding:2px 1px}.tyact .tyb.cl,.tyact .tyb.fs,.tyact .tyb.op{flex-basis:38px}}
@@ -414,7 +398,7 @@ body.typing.no-abc header{grid-template-areas:"home type mic set help"}
 .tyb.un{border-color:var(--accent)}
 .tymy{flex:0 0 auto;min-height:0;overflow-y:auto;overscroll-behavior:auto;border:2px solid var(--border);border-radius:16px;padding:4px 8px;background:var(--card-bg)}
 .tymyr{display:flex;gap:6px;align-items:stretch;margin:6px 0}
-.tymyb{flex:1;min-width:0;min-height:56px;border-radius:14px;background:color-mix(in srgb,#B7791F 22%,var(--card-bg));border:2px solid #B7791F;text-align:left;padding:8px 12px;font-size:clamp(17px,5vw,21px);overflow-wrap:anywhere}
+.tymyb{flex:1;min-width:0;min-height:56px;border-radius:14px;background:color-mix(in srgb,#B7791F 22%,var(--card-bg));border:2px solid #B7791F;text-align:left;padding:8px 12px;font-size:calc(clamp(17px,5vw,21px)*var(--ts,1));overflow-wrap:anywhere}
 .tymyr .mini{min-width:52px}
 .tymyr .dl{background:#B3261E;color:#fff}
 .tykb{flex:0 0 auto;margin-top:auto;display:flex;flex-direction:column;gap:4px}
@@ -436,7 +420,7 @@ body.typing.no-abc header{grid-template-areas:"home type mic set help"}
 /* ✋ Да / Нет на весь экран, шкалы */
 #yn{position:fixed;inset:0;z-index:55;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
 .yntabs{display:flex;gap:6px;flex:0 0 auto}
-.yntab{flex:1 1 0;min-width:0;min-height:54px;border-radius:14px;background:var(--card-bg);border:2px solid var(--border);font-size:clamp(12px,3.7vw,18px);padding:2px 3px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;hyphens:auto}
+.yntab{flex:1 1 0;min-width:0;min-height:54px;border-radius:14px;background:var(--card-bg);border:2px solid var(--border);font-size:max(clamp(12px,3.7vw,18px),min(calc(clamp(12px,3.7vw,18px)*var(--ts,1)),4.4vw));padding:2px 3px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;hyphens:auto}
 .yntab .ic{font-size:1.3em}
 @media (min-width:600px){.yntab{flex-direction:row;gap:6px}}
 .yntab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -447,7 +431,7 @@ body.typing.no-abc header{grid-template-areas:"home type mic set help"}
 .ynb.yes{background:#1F7A4D}.ynb.no{background:#B3261E}.ynb.dk{background:#4B5563;font-size:clamp(28px,9vw,56px);flex:.7 1 0}
 .ynb.lit,.scb.lit{box-shadow:0 0 0 6px #F2B705 inset;transform:scale(.98)}
 @media (orientation:landscape) and (min-width:600px){#yn.t-yn .ynbody{flex-direction:row}}
-.ynlab{font-size:clamp(15px,4.4vw,18px);opacity:.85;text-align:center}
+.ynlab{font-size:calc(clamp(15px,4.4vw,18px)*var(--ts,1));opacity:.85;text-align:center}
 .scale{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,84px),1fr));gap:6px;flex:1}
 .scb{min-height:58px;border-radius:16px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900}
 .scb .n{font-size:clamp(26px,8vw,38px)}.scb .f{font-size:clamp(22px,7vw,32px)}
@@ -458,12 +442,12 @@ body.typing.no-abc header{grid-template-areas:"home type mic set help"}
 .cdh{font-size:clamp(20px,6vw,26px);font-weight:900;color:#B3261E;margin:4px 0 8px}
 .cdmain{font-size:clamp(24px,7.4vw,34px);font-weight:900;line-height:1.2;margin-bottom:12px;overflow-wrap:anywhere}
 .cdf{border-top:2px solid #ddd;padding:8px 0}
-.cdl{font-size:15px;font-weight:700;color:#555}
-.cdv{font-size:clamp(20px,6vw,26px);font-weight:800;overflow-wrap:anywhere;white-space:pre-wrap}
-.cdtel{display:block;margin:6px 0;padding:10px 12px;border-radius:12px;background:#1F7A4D;color:#fff;text-decoration:none;font-size:clamp(18px,5.4vw,22px);font-weight:800;overflow-wrap:anywhere}
-.cdnote{font-size:15px;color:#555}
+.cdl{font-size:calc(15px*var(--ts,1));font-weight:700;color:#555}
+.cdv{font-size:calc(clamp(20px,6vw,26px)*var(--ts,1));font-weight:800;overflow-wrap:anywhere;white-space:pre-wrap}
+.cdtel{display:block;margin:6px 0;padding:10px 12px;border-radius:12px;background:#1F7A4D;color:#fff;text-decoration:none;font-size:calc(clamp(18px,5.4vw,22px)*var(--ts,1));font-weight:800;overflow-wrap:anywhere}
+.cdnote{font-size:calc(15px*var(--ts,1));color:#555}
 #card .row{flex:0 0 auto;margin-top:8px}
-.cdb{flex:1 1 140px;min-height:60px;border-radius:16px;background:#1E3A8A;color:#fff;font-weight:800;font-size:clamp(17px,5vw,21px)}
+.cdb{flex:1 1 140px;min-height:60px;border-radius:16px;background:#1E3A8A;color:#fff;font-weight:800;font-size:calc(clamp(17px,5vw,21px)*var(--ts,1))}
 .cdb.x{background:#4B5563}
 /* Карточка «как тема приложения» (настройка): цвета темы, контраст сохраняется */
 #card.app{background:var(--bg);color:var(--ink)}
@@ -471,7 +455,7 @@ body.typing.no-abc header{grid-template-areas:"home type mic set help"}
 [data-theme="light"] #card.app .cdh{color:#B3261E}
 #card.app .cdl,#card.app .cdnote{color:var(--ink);opacity:.75}
 #card.app .cdf{border-top-color:var(--border)}
-#ov .cardbtn{flex:0 0 auto;width:100%;min-height:64px;font-size:clamp(18px,5.4vw,22px)}
+#ov .cardbtn{flex:0 0 auto;width:100%;min-height:64px;font-size:calc(clamp(18px,5.4vw,22px)*var(--ts,1))}
 
 /* Нажатие задержкой: полоска та же, что у «выбора удержанием» */
 body.dwell button,body.dwell a.call{position:relative}
@@ -480,23 +464,23 @@ body.dwell button,body.dwell a.call{position:relative}
 .scanrow{outline:4px solid #F2B705 !important;outline-offset:1px;position:relative;z-index:1}
 .scanhi{outline:6px solid #F2B705 !important;outline-offset:2px;box-shadow:0 0 0 10px #F2B70555 !important;position:relative;z-index:2}
 
-#mvToast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;background:#111c;color:#fff;padding:12px 18px;border-radius:14px;font-size:17px;max-width:90vw;text-align:center;pointer-events:none}
+#mvToast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;background:#111c;color:#fff;padding:12px 18px;border-radius:14px;font-size:calc(17px*var(--ts,1));max-width:90vw;text-align:center;pointer-events:none}
 .modal textarea{width:100%;font:inherit;padding:10px;border:2px solid var(--border);border-radius:10px;background:var(--card-bg);color:var(--ink);min-height:80px;user-select:text}
 .modal input,.modal textarea{user-select:text}
 
 /* Первый запуск: для кого и руки */
 #setup{position:fixed;inset:0;z-index:58;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
 .suscroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;max-width:640px;width:100%;margin:0 auto}
-#setup h2{flex:0 0 auto;margin:6px 2px 2px;font-size:clamp(22px,6.6vw,28px);line-height:1.2}
+#setup h2{flex:0 0 auto;margin:6px 2px 2px;font-size:calc(clamp(22px,6.6vw,28px)*var(--ts,1));line-height:1.2}
 .sulang{flex:0 0 auto;display:flex;gap:6px}
-.sul{flex:1 1 0;min-width:0;min-height:46px;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);font-size:clamp(13px,3.9vw,17px);padding:0 4px;flex-shrink:1}
+.sul{flex:1 1 0;min-width:0;min-height:46px;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);font-size:max(clamp(13px,3.9vw,17px),min(calc(clamp(13px,3.9vw,17px)*var(--ts,1)),4.6vw));padding:0 4px;flex-shrink:1}
 .sul.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .suopt{flex:0 0 auto;display:flex;align-items:center;gap:12px;min-height:84px;padding:10px 12px;border-radius:18px;background:var(--card-bg);border:3px solid var(--border);text-align:left}
 .suopt .ic{font-size:clamp(30px,9vw,40px);flex:0 0 auto}
 .sut{display:flex;flex-direction:column;gap:4px;min-width:0}
-.sut b{font-size:clamp(18px,5.4vw,22px);line-height:1.2;overflow-wrap:anywhere}
-.sut small{font-size:clamp(14px,4vw,16px);font-weight:600;opacity:.8;line-height:1.3;overflow-wrap:anywhere}
-.sunote{font-size:15px;opacity:.75;margin:4px 2px}
+.sut b{font-size:calc(clamp(18px,5.4vw,22px)*var(--ts,1));line-height:1.2;overflow-wrap:anywhere}
+.sut small{font-size:calc(clamp(14px,4vw,16px)*var(--ts,1));font-weight:600;opacity:.8;line-height:1.3;overflow-wrap:anywhere}
+.sunote{font-size:calc(15px*var(--ts,1));opacity:.75;margin:4px 2px}
 #setup .row{flex:0 0 auto;margin-top:8px;max-width:640px;width:100%;align-self:center}
 .subk{flex:1;min-height:56px;border-radius:14px;background:var(--navy);color:#fff;font-weight:800}
 
@@ -508,25 +492,26 @@ body.dwell button,body.dwell a.call{position:relative}
 [data-size="l"] .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(118px,40vw)),1fr))}
 [data-size="xl"] .grid{grid-template-columns:1fr}
 .tile{container-type:inline-size;font-size:16px}
-.tile>span:not(.em){font-size:clamp(14px,12.5cqi,24px);line-height:1.15;hyphens:auto;overflow-wrap:anywhere;max-width:100%}
+.tile>span:not(.em){font-size:max(clamp(14px,12.5cqi,24px),min(calc(clamp(14px,12.5cqi,24px)*var(--ts,1)),15.5cqi));line-height:1.15;hyphens:auto;overflow-wrap:anywhere;max-width:100%}
 .tile .em{font-size:clamp(30px,30cqi,56px)}
 .tile img{width:clamp(48px,56cqi,110px);height:clamp(48px,56cqi,110px)}
 [data-size="s"] .tile{min-height:88px;padding:6px 3px;gap:3px;border-radius:14px}
-[data-size="s"] .tile>span:not(.em){font-size:clamp(12px,14.5cqi,18px)}
+[data-size="s"] .tile>span:not(.em){font-size:max(clamp(12px,14.5cqi,18px),min(calc(clamp(12px,14.5cqi,18px)*var(--ts,1)),16.5cqi))}
 [data-size="s"] .tile .em{font-size:clamp(24px,36cqi,44px)}
 [data-size="s"] .tile img{width:clamp(36px,60cqi,80px);height:clamp(36px,60cqi,80px)}
 [data-size="m"] .tile{min-height:120px}
 [data-size="l"] .tile{min-height:170px}
-[data-size="l"] .tile>span:not(.em){font-size:clamp(17px,14.5cqi,30px)}
+[data-size="l"] .tile>span:not(.em){font-size:max(clamp(17px,14.5cqi,30px),min(calc(clamp(17px,14.5cqi,30px)*var(--ts,1)),17cqi))}
 [data-size="l"] .tile .em{font-size:clamp(40px,38cqi,76px)}
 [data-size="l"] .tile img{width:clamp(64px,66cqi,150px);height:clamp(64px,66cqi,150px)}
 [data-size="xl"] .tile{min-height:150px}
-[data-size="xl"] .tile>span:not(.em){font-size:clamp(22px,9.5cqi,36px)}
+[data-size="xl"] .tile>span:not(.em){font-size:calc(clamp(22px,9.5cqi,36px)*var(--ts,1))}
 [data-size="xl"] .tile .em{font-size:clamp(44px,20cqi,84px)}
 [data-size="xl"] .tile img{width:clamp(80px,34cqi,170px);height:clamp(80px,34cqi,170px)}
 
 /* v7: слово по первой букве в «Писать» */
-.tykb.first .lt .dots{font-size:.55em;opacity:.75;margin-left:1px}
+.tykb .lt{position:relative}
+.tykb.first .lt .dots{position:absolute;left:0;right:0;bottom:1px;font-size:12px;line-height:.8;opacity:.75}
 .tykb .lt.fnk{flex:1.6 1 0;min-width:0;font-size:clamp(12px,3.6vw,16px);font-weight:700;background:var(--card-bg)}
 .tyb.fs{flex:0 0 46px;font-size:20px}
 .tyfl{flex:0 0 auto;min-height:0;overflow-y:auto;overscroll-behavior:auto;display:flex;flex-direction:column;gap:6px;border:2px solid var(--border);border-radius:16px;padding:6px;background:var(--card-bg)}
@@ -535,14 +520,13 @@ body.dwell button,body.dwell a.call{position:relative}
 .tyflp{flex:1;min-width:0;font-size:clamp(24px,7vw,32px);font-weight:900;text-align:center;overflow-wrap:anywhere}
 .tyfln{display:flex;gap:5px;overflow-x:auto;overscroll-behavior-x:contain;flex:0 0 auto;padding-bottom:2px}
 .tyfln .chip{flex:0 0 auto}
-.tyfln .chip{min-height:44px;min-width:52px;padding:0 10px;font-size:clamp(16px,4.6vw,19px);font-weight:800}
+.tyfln .chip{min-height:44px;min-width:52px;padding:0 10px;font-size:calc(clamp(16px,4.6vw,19px)*var(--ts,1));font-weight:800}
 .tyflw{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(110px,30vw)),1fr));gap:6px}
-.tyflw .wd{min-height:52px;font-size:clamp(17px,5vw,22px);overflow-wrap:anywhere}
+.tyflw .wd{min-height:52px;font-size:max(clamp(17px,5vw,22px),min(calc(clamp(17px,5vw,22px)*var(--ts,1)),6.2vw));overflow-wrap:anywhere}
 .tyfl .fnp .hchips{display:flex;flex-wrap:wrap;gap:6px}
-.tyfl .fnp .chip{min-height:48px;padding:0 14px;font-size:clamp(17px,5vw,21px)}
+.tyfl .fnp .chip{min-height:48px;padding:0 14px;font-size:calc(clamp(17px,5vw,21px)*var(--ts,1))}
 
 /* v7: 👁 По буквам с помощником */
-#abcBtn{background:#6B46C1}
 .pbwrap{display:flex;flex-direction:column;gap:8px}
 .pbtxt{min-height:56px;padding:6px 10px;border-radius:14px;border:2px solid var(--border);background:var(--card-bg);font-size:clamp(20px,6vw,28px);font-weight:700;line-height:1.2;overflow-wrap:anywhere;white-space:pre-wrap}
 .pbtxt .ph{opacity:.55;font-size:clamp(15px,4.4vw,18px);font-weight:600}
@@ -562,12 +546,12 @@ body.dwell button,body.dwell a.call{position:relative}
 .pbboard>*{flex:0 0 auto}
 .pbrow{display:flex;gap:4px;border-radius:10px;padding:2px}
 .pbrow.cur{background:#F2B70555;outline:3px solid #F2B705}
-.pbl{flex:1 1 0;min-width:0;min-height:44px;border-radius:10px;background:var(--card-bg);border:2px solid var(--border);font-size:clamp(18px,5.6vw,26px);font-weight:800;padding:0}
+.pbl{flex:1 1 0;min-width:0;height:44px;min-height:0;line-height:1;border-radius:10px;background:var(--card-bg);border:2px solid var(--border);font-size:clamp(18px,5.6vw,26px);font-weight:800;padding:0}
 .pbl.cur{background:#F2B705;color:#111;border-color:#F2B705}
-.pbhint{font-size:14px}
+.pbhint{font-size:calc(14px*var(--ts,1))}
 body.pbmode #quick{display:none}
 
-.pbli{min-height:52px;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);text-align:left;padding:6px 12px;font-size:clamp(17px,5vw,22px);font-weight:700;overflow-wrap:anywhere}
+.pbli{min-height:52px;border-radius:12px;background:var(--card-bg);border:2px solid var(--border);text-align:left;padding:6px 12px;font-size:calc(clamp(17px,5vw,22px)*var(--ts,1));font-weight:700;overflow-wrap:anywhere}
 .pbli.cur{background:#F2B705;color:#111;border-color:#F2B705}
 
 /* «По буквам» на низком экране (увеличенный шрифт): компактнее, чтобы под ✔/✖ была видна текущая строка */
@@ -577,7 +561,7 @@ body.pbmode #quick{display:none}
   .pbq{min-height:52px;padding:4px;font-size:clamp(22px,7vw,34px)}
   .pbb{min-height:60px}
   .pbsub .tyb{min-height:40px}
-  .pbl{min-height:40px}
+  .pbl{height:40px}
   .pbli{min-height:44px}
 }
 
@@ -605,7 +589,7 @@ body.pbmode #quick{display:none}
 .tysug .chip.tyfm{flex:0 0 auto}
 /* v11: печать */
 #printArea{display:none}
-.prbtn{display:block;width:100%;margin-top:8px;min-height:48px;font-size:17px}
+.prbtn{display:block;width:100%;margin-top:8px;min-height:48px;font-size:calc(17px*var(--ts,1))}
 #card .cdb.pr{flex:0 0 64px;font-size:26px;background:#374151}
 @media print{
   @page{size:A4;margin:12mm}
@@ -648,7 +632,7 @@ body.pbmode #quick{display:none}
 
 /* v14: окно «в этом браузере часть функций не работает» — тёмное, крупное, пункты в жёлтой рамке */
 #brw{position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto;overscroll-behavior:contain}
-#brw .brwbox{background:#151C24;color:#F3F5F7;border:2px solid #3A4654;border-radius:16px;padding:16px;max-width:520px;width:100%;max-height:100%;overflow:auto;box-sizing:border-box;font-size:clamp(16px,4.6vw,19px);line-height:1.4}
+#brw .brwbox{background:#151C24;color:#F3F5F7;border:2px solid #3A4654;border-radius:16px;padding:16px;max-width:520px;width:100%;max-height:100%;overflow:auto;box-sizing:border-box;font-size:calc(clamp(16px,4.6vw,19px)*var(--ts,1));line-height:1.4}
 #brw h2{margin:0 0 10px;font-size:1.15em;color:#FFE27A}
 #brw .brwi{margin:0 0 10px;padding:10px 12px;border:3px solid #F2B705;border-radius:12px}
 #brw .brwn{margin:6px 0 12px;opacity:.9}
@@ -657,18 +641,31 @@ body.pbmode #quick{display:none}
 #brw .brwgo{background:#1A3A5C;color:#fff;border:3px solid #8EC5FF;text-decoration:none}
 #brw .brwok{background:#1E6B45;color:#fff;border:3px solid #9BE7BC}
 .abbrw{font-weight:600}
+
+/* v20: узкие экраны */
+.tyb,.tyflw .wd,.wd,#setup h2{overflow-wrap:break-word;hyphens:auto}
+@media (max-width:300px){
+  .tykb .rows .tyrow{gap:2px}.tykb .rows .lt{border-width:1px}
+  .tyopts{flex-wrap:wrap}.tyopts .tyb{flex:1 1 40%}
+  .tymyh{flex-wrap:wrap}.tymyh>span{order:3;flex:1 1 100%}
+  .sul{font-size:12px;letter-spacing:-.3px;padding:0}
+}
+@media (max-width:260px){   /* иначе не остаётся места пробелу */
+  .tykb .lt.pn{min-width:26px}.tykb .lt.fn,.tykb .lt.bk{min-width:36px}
+  .tykb .lt.fnk{font-size:12px;line-height:1.05;padding:0;letter-spacing:-.4px;flex:1.8 1 0}
+}
 </style>
 </head>
 <body>
 <header>
-  <button class="hb" id="home" aria-label="Домой">🏠</button>
+  <button class="hb" id="home" aria-label="Домой"><img class="logo" src="icon-192.png" alt=""><span class="ic">🏠</span></button>
   <h1 id="ttl"></h1>
   <button class="hb" id="typeBtn" aria-label="Писати"><span class="ic">⌨️</span><span class="lbl"></span></button>
-  <button class="hb" id="micBtn" aria-label="Говорить співрозмовник"><span class="ic">🎤</span><span class="lbl"></span></button>
   <button class="hb" id="abcBtn" aria-label="Азбука"><span class="ic">🔤</span><span class="lbl"></span></button>
+  <button class="hb" id="micBtn" aria-label="Говорить співрозмовник"><span class="ic">🎤</span><span class="lbl"></span></button>
+  <button class="hb" id="gear" aria-label="Редактор">✏️</button>
   <button class="hb" id="settingsBtn" aria-label="Настройки">⚙️</button>
   <button class="hb" id="helpBtn" aria-label="Справка">❓</button>
-  <button class="hb" id="gear" aria-label="Редактор">✏️</button>
 </header>
 
 <div id="stage">
@@ -744,6 +741,9 @@ body.pbmode #quick{display:none}
     <label class="chk"><input type="checkbox" id="setResume"><span data-i="s_resume"></span></label>
     <label data-i="s_size"></label>
     <select id="setSize"></select>
+    <label data-i="s_txt"></label>
+    <select id="setText"></select>
+    <div class="note" data-i="s_txtn"></div>
     <label class="chk"><input type="checkbox" id="setQuick"><span data-i="s_quick"></span></label>
     <label class="chk"><input type="checkbox" id="setHear"><span data-i="s_hear"></span></label>
     <label class="chk"><input type="checkbox" id="setSyll"><span data-i="s_syll"></span></label>
@@ -836,7 +836,7 @@ body.pbmode #quick{display:none}
 <div id="diary" class="modal"></div>
 
 <script>
-const APP_VERSION = 19;   // держите в соответствии с V = 'govorim-v70' в sw.js
+const APP_VERSION = 20;   // держите в соответствии с V = 'govorim-v70' в sw.js
 // Логин автора на GitHub: ссылки «Автор» и «Исходный код» в ⚙️ → «ℹ️ О приложении» (работают и в копиях на других сайтах).
 // Если оставить пустым, логин берётся из адреса <логин>.github.io.
 const APP_AUTHOR_GH = 'bispalov';
@@ -846,7 +846,7 @@ const h=(tag,cls,txt,fn)=>{const e=document.createElement(tag);if(cls)e.classNam
 
 /* ---------- Интернационализация ---------- */
 const U={
-ru:{title:'Говорим вместе',g_sos:'👥 Близкие: звонок и сообщение',s_sosnote:'Одно-два имени и номера. На красном экране «Помощь» появится крупная кнопка звонка (набор номера всё равно подтверждается в телефоне). Номера хранятся только на этом телефоне.',s_msg:'Сообщение близким (кнопка в окне «Сказано» и на экране «Помощь»)',msg_off:'Выключено',msg_sharel:'Выбрать приложение (меню «Поделиться»)',msg_send:'Отправить…',msg_note_wa:'Кнопка «✉️ WhatsApp: Имя» откроет переписку с этим человеком в WhatsApp с готовым текстом — остаётся нажать «Отправить» в WhatsApp. Номер нужен с кодом страны, например +380 67 123 45 67.',msg_wa_bad:'Номер без кода страны (начинается с 0) — для него кнопки WhatsApp не будет. Допишите код страны: +380…',msg_note_sms:'Кнопка «✉️ SMS: Имя» откроет SMS этому человеку с готовым текстом — остаётся нажать «Отправить». SMS может быть платным по тарифу оператора.',msg_note_share:'Кнопка «✉️ Отправить…» откроет меню «Поделиться»: выберите приложение (Viber, Telegram…) и получателя.',s_sosname:'Имя',s_sostel:'Номер телефона',sm_nosos:'не задано',s_barlbl:'Подписи на нижней панели',bl_big:'Крупные',bl_off:'Только значки',s_holdsel:'Выбор удержанием: плитка и большие кнопки срабатывают, только если их удержать около полсекунды (против тремора и случайных касаний)',sm_hold:'удержание',g_home:'Главный экран и плитки',s_resume:'При запуске открывать экран, на котором закончили (например, 🎤 «Говорит собеседник» или «Азбуку»)',sm_resume:'запуск с последнего экрана',g_mic:'🎤 Подсказка по сказанному',g_abc:'🔤 Азбука',g_net:'Интернет (необязательно)',
+ru:{title:'Говорим вместе',g_sos:'👥 Близкие: звонок и сообщение',s_sosnote:'Одно-два имени и номера. На красном экране «Помощь» появится крупная кнопка звонка (набор номера всё равно подтверждается в телефоне). Номера хранятся только на этом телефоне.',s_msg:'Сообщение близким (кнопка в окне «Сказано» и на экране «Помощь»)',msg_off:'Выключено',msg_sharel:'Выбрать приложение (меню «Поделиться»)',msg_send:'Отправить…',msg_note_wa:'Кнопка «✉️ WhatsApp: Имя» откроет переписку с этим человеком в WhatsApp с готовым текстом — остаётся нажать «Отправить» в WhatsApp. Номер нужен с кодом страны, например +380 67 123 45 67.',msg_wa_bad:'Номер без кода страны (начинается с 0) — для него кнопки WhatsApp не будет. Допишите код страны: +380…',msg_note_sms:'Кнопка «✉️ SMS: Имя» откроет SMS этому человеку с готовым текстом — остаётся нажать «Отправить». SMS может быть платным по тарифу оператора.',msg_note_share:'Кнопка «✉️ Отправить…» откроет меню «Поделиться»: выберите приложение (Viber, Telegram…) и получателя.',s_sosname:'Имя',s_sostel:'Номер телефона',sm_nosos:'не задано',s_barlbl:'Подписи на нижней панели',bl_big:'Крупные',bl_off:'Только значки',s_holdsel:'Выбор удержанием: плитка и большие кнопки срабатывают, только если их удержать около полсекунды (против тремора и случайных касаний)',sm_hold:'удержание',g_home:'▦ Главный экран и плитки',s_resume:'При запуске открывать экран, на котором закончили (например, 🎤 «Говорит собеседник» или «Азбуку»)',sm_resume:'запуск с последнего экрана',g_mic:'🎤 Подсказка по сказанному',g_abc:'🔤 Азбука',g_net:'🌐 Интернет (необязательно)',
   s_recent:'Недавно сказанные: сколько последних фраз, произнесённых через 🎤 и «Азбуку», показывать на главном экране',
   s_showauto:'«Говорит собеседник»: проговаривать распознанное сразу',s_clipauto:'«Говорит собеседник»: сразу показывать текст, скопированный в мессенджере (когда переключаетесь в приложение)',clip_show:'Показать скопированное',clip_empty:'Скопированного текста нет. В мессенджере нажмите на сообщение и выберите «Копировать».',clip_err:'Нет доступа к скопированному тексту. Разрешите сайту доступ к буферу обмена (значок слева от адреса в Chrome → Разрешения).',s_showemoji:'«Говорит собеседник»: показывать картинки-эмодзи рядом со знакомыми словами',
   sm_on:'вкл.',sm_off:'выкл.',sm_guard:'защита',sm_simple:'упрощённый вид',sm_auto:'проговаривать сразу',sm_abchide:'сворачивать буквы',sm_words:'слова онлайн',sm_phr:'фразы онлайн',sm_diary:'дневник',sm_recent:'недавние',
@@ -866,9 +866,9 @@ ru:{title:'Говорим вместе',g_sos:'👥 Близкие: звонок
   s_abchide:'Азбука: сворачивать панель с буквами после каждой нажатой буквы, чтобы было видно больше слов (вернуть её можно кнопкой «Показать буквы»; после выбора слова или удаления буквы она появляется сама)',
   t_sug:'Говорю я',t_show:'Говорит собеседник',show_empty:'Нажмите «Говорить» и скажите фразу: она появится здесь крупным текстом и прозвучит голосом телефона.',show_ph:'Или впишите фразу и нажмите кнопку',show_btn:'Показать и проговорить',show_auto:'Проговаривать распознанное сразу',show_hist:'Последние пять фраз (нажмите, чтобы показать снова; 🗑 — удалить):',m_more:'Показать полностью',m_less:'Свернуть',
   m_show_note:'Говорит собеседник: фраза распознаётся, показывается крупным текстом и проговаривается голосом телефона. Это помогает, когда человек не узнаёт живую речь, но понимает синтезированный голос или читает. Фраза не обязана быть в словаре. Последние пять фраз хранятся на этом телефоне, пока вы их не удалите. Распознавание речи выполняет браузер (обычно нужен интернет, см. «Справка»); без интернета можно вписать фразу.',
-  g_main:'Основное',g_voice:'Озвучка',g_touch:'Управление и нажатия',g_ease:'Меньше усталости',g_data:'Данные',g_about:'ℹ️ О приложении',s_tour:'🎓 Предлагать обучение при первом входе на экран',s_tour_reset:'🔄 Начать обучение заново',s_tour_done:'Готово: обучение снова будет предложено на каждом экране.',hlp_all:'Вся справка',hlp_toc:'Нажмите на заголовок, чтобы прочитать пункт. В режимах (🎤, «Азбука», плитки) кнопка ❓ открывает справку только об этом режиме.',hlp_open:'Раскрыть все пункты',hlp_close:'Свернуть все пункты',ab_desc:'Коммуникационная доска для людей с афазией и апраксией после инсульта и их близких.',ab_f:['Бесплатно, без рекламы и регистрации.','Работает без интернета (распознаванию речи 🎤 обычно нужна сеть).','Данные хранятся только на этом устройстве, приложение не записывает голос.'],ab_auth:'Автор',ab_src:'Исходный код и инструкции',ab_lic:'Лицензия MIT. Код написан ИИ-ассистентом Claude (Anthropic) по заданию и под руководством автора.',
+  g_main:'⚙️ Основное',g_voice:'🔊 Озвучка',g_touch:'✋ Управление и нажатия',g_ease:'Меньше усталости',g_data:'💾 Данные',g_about:'ℹ️ О приложении',s_tour:'🎓 Предлагать обучение при первом входе на экран',s_tour_reset:'🔄 Начать обучение заново',s_tour_done:'Готово: обучение снова будет предложено на каждом экране.',hlp_all:'Вся справка',hlp_toc:'Нажмите на заголовок, чтобы прочитать пункт. В режимах (🎤, «Азбука», плитки) кнопка ❓ открывает справку только об этом режиме.',hlp_open:'Раскрыть все пункты',hlp_close:'Свернуть все пункты',ab_desc:'Коммуникационная доска для людей с афазией и апраксией после инсульта и их близких.',ab_f:['Бесплатно, без рекламы и регистрации.','Работает без интернета (распознаванию речи 🎤 обычно нужна сеть).','Данные хранятся только на этом устройстве, приложение не записывает голос.'],ab_auth:'Автор',ab_src:'Исходный код и инструкции',ab_lic:'Лицензия MIT. Код написан ИИ-ассистентом Claude (Anthropic) по заданию и под руководством автора.',
   s_lang:'Язык фраз и озвучки',s_uilang:'Язык меню и справки',ui_auto:'Как у фраз и озвучки',
-  s_size:'Размер плиток',sz_m:'Обычный',sz_l:'Крупный',sz_xl:'Очень крупный (по одной в ряд)',
+  s_txt:'Размер текста',tx_m:'Обычный',tx_l:'Крупный (+15 %)',tx_xl:'Очень крупный (+30 %)',s_txtn:'Для надписей, кнопок, настроек и справки. Добавляется к масштабу шрифта в телефоне.',s_size:'Размер плиток',sz_m:'Обычный',sz_l:'Крупный',sz_xl:'Очень крупный (по одной в ряд)',
   s_guard:'Защита от случайных нажатий (повторное касание быстрее этого времени игнорируется)',gd_0:'Выключена',gd_400:'0,4 с',gd_800:'0,8 с',gd_1500:'1,5 с',
   s_hand:'Нижняя панель кнопок',hd_right:'Для правой руки (как сейчас)',hd_left:'Для левой руки (зеркально)',
   s_hear:'Сначала услышать, потом выбрать: первое нажатие на плитку произносит слово, второе выбирает её',
@@ -904,7 +904,7 @@ ru:{title:'Говорим вместе',g_sos:'👥 Близкие: звонок
    ['Ситуации','На уровнях «Лёгкое 1–3» в конце главного экрана есть плитка «Ситуации»: визит к врачу, аптека, магазин, гости, телефонный разговор. Фразы в них подобраны под конкретную ситуацию. Если вы раньше правили плитки лёгкого уровня, нажмите в редакторе «Сбросить уровень», чтобы получить новые темы.'],
    ['Услышать, потом выбрать (⚙️)','Если включено, первое нажатие на плитку только произносит слово и обводит плитку жёлтой рамкой, а второе нажатие на ту же плитку выбирает её. Нажатие на другую плитку снова только озвучивает её.'],
    ['Разбор по слогам (⚙️)','Если включено, долгое нажатие на плитку открывает слово по слогам: оно произносится медленно, а нажатие на слог произносит его отдельно. Деление на слоги примерное. Используйте по рекомендации логопеда.'],
-   ['Управление и защита от нажатий (⚙️)','Размер плиток (обычный, крупный, по одной в ряд); защита от случайных нажатий (повторные касания быстрее выбранного времени игнорируются); нижняя панель для правой или левой руки; «слово одним нажатием» для списков слов на экранах 🎤 и «Азбука»; вибрация; «не гасить экран».'],
+   ['Управление и защита от нажатий (⚙️)','Размер плиток (обычный, крупный, по одной в ряд); «Размер текста» — обычный, крупный или очень крупный, добавляется к масштабу шрифта в телефоне («Главный экран и плитки»); защита от случайных нажатий (повторные касания быстрее выбранного времени игнорируются); нижняя панель для правой или левой руки; «слово одним нажатием» для списков слов на экранах 🎤 и «Азбука»; вибрация; «не гасить экран».'],
    ['Меньше усталости (⚙️)','«Говорить сразу» убирает вопрос «…?»: фраза звучит сразу после нажатия на плитку или подсказку (в темах «Здоровье» и «Лекарства» и для фраз из интернета вопрос остаётся). Блок «Часто» можно отключить, чтобы плитки всегда стояли на своих местах.'],
    ['Дневник общения','Открывается из настроек. На телефоне хранятся произнесённые фразы с датой и временем (последние 1000). Видны активность за 7 дней и самые частые фразы; можно сохранить текстовый файл для логопеда. Дневник можно выключить и очистить.'],
    ['Резервная копия',['В настройках: «Сохранить копию данных» создаёт файл со всеми настройками, правками плиток и дневником, «Загрузить копию данных» восстанавливает их (например, на новом телефоне). Сделайте копию перед очисткой данных браузера или сменой телефона.','Переустановка. «Говорим вместе» и «Снова слова» устанавливаются рядом как отдельные приложения. Если после удаления Chrome не предлагает установить приложение снова, очистите данные сайта: настройки Chrome → «Настройки сайтов» → «Все сайты» → bispalov.github.io → «Очистить и сбросить» (названия пунктов могут немного отличаться).','⚠️ Оба приложения находятся на одном адресе (bispalov.github.io), поэтому очистка удаляет данные обоих: настройки, плитки, фразы, дневник, словари. Сначала сохраните резервную копию в каждом приложении, а после установки загрузите её обратно.']],
@@ -925,7 +925,7 @@ ru:{title:'Говорим вместе',g_sos:'👥 Близкие: звонок
    ['Установка и обновление',['В Chrome откройте меню ⋮ → «Установить приложение» (или «Добавить на главный экран»).','После первого запуска приложение работает без интернета.','Новая версия подгружается сама при открытии с интернетом. Номер версии виден внизу настроек.']],
    ['Советы по общению',['Давайте время: не торопите и не договаривайте за человека.','Задавайте вопросы, на которые можно ответить «да» или «нет».','Говорите короткими фразами, спокойно и не перебивая.','Хвалите попытки — важна сама попытка сказать, а не безошибочность.']]
   ]},
-  s_title:'⚙️ Настройки',s_level:'Степень нарушения речи у человека',s_gender:'Пол говорящего (для глаголов в прошедшем времени)',s_theme:'Тема оформления',s_voice:'Голос озвучки',s_rate:'Скорость речи',s_pitch:'Высота тона',s_test:'🔊 Проверить голос',s_close:'Закрыть',
+  s_title:'⚙️ Настройки',s_level:'Степень нарушения речи у человека',s_gender:'Пол говорящего (для глаголов в прошедшем времени)',s_theme:'Тема оформления',s_voice:'Голос озвучки',s_rate:'Скорость речи',s_pitch:'Высота тона',s_test:'🔊 Проверить голос',s_close:'✕ Закрыть',
   g_f:'Женский — «выпила»',g_m:'Мужской — «выпил»',th_dark:'Тёмная 🌙',th_light:'Светлая ☀️',
   lvl:{L1:'Тяжёлое — простые слова',L2:'Среднее — категории',L3:'Лёгкое 1 — начало + окончание',L4:'Лёгкое 2 — фраза из 3 частей',L5:'Лёгкое 3 — сложные фразы'},
   lv:{L1:'Подходит, если человеку очень трудно говорить. Крупные плитки с самыми нужными словами.',L2:'Подходит, если человек произносит отдельные слова. Выбор категории, затем уточнение.',L3:'Подходит, если человек начинает фразу, но не может вспомнить окончание. Тема → начало фразы («Я хочу…») → окончание. Можно сказать и одно начало.',L4:'Подходит, если нужны фразы чуть подробнее. Тема → начало → действие → предмет; остановиться можно на любом шаге.',L5:'Подходит, если речь почти сохранена, но не хватает слов. Фразы до 5 частей с уточнением (когда, где, зачем, почему), в том числе в прошедшем времени: «Я уже выпила утренние таблетки».'},
@@ -945,7 +945,7 @@ ru:{title:'Говорим вместе',g_sos:'👥 Близкие: звонок
   m_ext_off:'Подходящих фраз нет в словаре. Онлайн-поиск можно включить: ⚙️ → «Онлайн-поиск фраз».',
   m_online:'Поискать в интернете',m_searching:'Ищу варианты…',m_online_res:'Варианты из интернета — нажмите, и вас спросят «…?»:',m_online_none:'Онлайн-поиск тоже ничего не предложил.',
   m_title:'🎤 Подсказка по сказанному',m_slotonl:'Найти онлайн',m_slotnone:'Онлайн ничего не нашёл',m_extra:'Похоже, это лишнее слово.',m_slotq:'Что имелось в виду вместо',m_keep:'✓ Оставить',m_rm:'✕ Убрать',m_chk:'Проверить слово',m_builds:'Нажать — варианты · удерживать — переставить',m_morew:'Ещё слова',m_typeit:'Вписать или исправить текст',m_asheard:'Услышанные слова:',m_all:'Вся фраза в рамку',m_fn:'Я, в, на, не…',m_build:'Нажмите слово — откроются варианты замены. Удерживайте слово и перетащите — изменится порядок:',m_buildsay:'Сказать',m_buildclr:'Очистить',m_freq:'Часто выбирали:',m_forget:'Забыть запомненные фразы',m_forgetq:'Забыть все фразы, запомненные по выбору из подсказок, и личный словарь произношения?',m_say:'Говорить',m_stop:'Остановить',m_cont:'Слушать без остановки',m_contOn:'Слушаю без остановки…',m_listen:'Слушаю… говорите',m_heard:'Что услышано (можно исправить или вписать слова):',m_sugg:'Возможно, вы хотели сказать — нажмите на фразу:',m_none:'Подходящих фраз не найдено. Попробуйте сказать иначе или впишите слова.',m_nomic:'Нет доступа к микрофону. Разрешите его в настройках браузера.',m_nosr:'Распознавание речи в этом браузере недоступно. Впишите слова вручную.',m_net:'Для распознавания нужен интернет. Впишите слова вручную.',m_nosp:'Ничего не услышано. Попробуйте ещё раз.',m_err:'Не удалось распознать. Попробуйте ещё раз или впишите слова.',m_note:'Распознавание речи выполняет браузер Chrome: обычно нужен интернет, и запись голоса может обрабатываться на серверах Google. Подбор фраз по найденным словам работает без интернета. Нарушенную речь распознать трудно, поэтому слова можно вписать вручную (в том числе голосовым вводом клавиатуры).',f_edit:'Изменить списки на главном экране',f_clear:'🗑️ Убрать все',f_done:'Готово',f_cclear:'Убрать все фразы из этого списка на главном экране?',f_hint:'Нажмите на фразу, чтобы убрать её из блока.',e_name:'Название',e_phrase:'Фраза',ln_ru:'русский',ln_uk:'украинский',ln_en:'английский'},
-uk:{title:'Говоримо разом',g_sos:'👥 Близькі: дзвінок і повідомлення',s_sosnote:'Одне-два імені та номери. На червоному екрані «Допомога» з’явиться велика кнопка дзвінка (набір номера все одно підтверджується в телефоні). Номери зберігаються лише на цьому телефоні.',s_msg:'Повідомлення близьким (кнопка у вікні «Сказано» і на екрані «Допомога»)',msg_off:'Вимкнено',msg_sharel:'Вибрати застосунок (меню «Поділитися»)',msg_send:'Надіслати…',msg_note_wa:'Кнопка «✉️ WhatsApp: Ім’я» відкриє листування з цією людиною у WhatsApp з готовим текстом — лишається натиснути «Надіслати» у WhatsApp. Номер потрібен з кодом країни, наприклад +380 67 123 45 67.',msg_wa_bad:'Номер без коду країни (починається з 0) — для нього кнопки WhatsApp не буде. Допишіть код країни: +380…',msg_note_sms:'Кнопка «✉️ SMS: Ім’я» відкриє SMS цій людині з готовим текстом — лишається натиснути «Надіслати». SMS може бути платним за тарифом оператора.',msg_note_share:'Кнопка «✉️ Надіслати…» відкриє меню «Поділитися»: виберіть застосунок (Viber, Telegram…) та отримувача.',s_sosname:'Ім’я',s_sostel:'Номер телефону',sm_nosos:'не задано',s_barlbl:'Підписи на нижній панелі',bl_big:'Великі',bl_off:'Лише значки',s_holdsel:'Вибір утриманням: плитка й великі кнопки спрацьовують, лише якщо їх утримати близько пів секунди (проти тремору та випадкових дотиків)',sm_hold:'утримання',g_home:'Головний екран і плитки',s_resume:'Під час запуску відкривати екран, на якому закінчили (наприклад, 🎤 «Говорить співрозмовник» або «Абетку»)',sm_resume:'запуск з останнього екрана',g_mic:'🎤 Підказка за сказаним',g_abc:'🔤 Абетка',g_net:'Інтернет (необов’язково)',
+uk:{title:'Говоримо разом',g_sos:'👥 Близькі: дзвінок і повідомлення',s_sosnote:'Одне-два імені та номери. На червоному екрані «Допомога» з’явиться велика кнопка дзвінка (набір номера все одно підтверджується в телефоні). Номери зберігаються лише на цьому телефоні.',s_msg:'Повідомлення близьким (кнопка у вікні «Сказано» і на екрані «Допомога»)',msg_off:'Вимкнено',msg_sharel:'Вибрати застосунок (меню «Поділитися»)',msg_send:'Надіслати…',msg_note_wa:'Кнопка «✉️ WhatsApp: Ім’я» відкриє листування з цією людиною у WhatsApp з готовим текстом — лишається натиснути «Надіслати» у WhatsApp. Номер потрібен з кодом країни, наприклад +380 67 123 45 67.',msg_wa_bad:'Номер без коду країни (починається з 0) — для нього кнопки WhatsApp не буде. Допишіть код країни: +380…',msg_note_sms:'Кнопка «✉️ SMS: Ім’я» відкриє SMS цій людині з готовим текстом — лишається натиснути «Надіслати». SMS може бути платним за тарифом оператора.',msg_note_share:'Кнопка «✉️ Надіслати…» відкриє меню «Поділитися»: виберіть застосунок (Viber, Telegram…) та отримувача.',s_sosname:'Ім’я',s_sostel:'Номер телефону',sm_nosos:'не задано',s_barlbl:'Підписи на нижній панелі',bl_big:'Великі',bl_off:'Лише значки',s_holdsel:'Вибір утриманням: плитка й великі кнопки спрацьовують, лише якщо їх утримати близько пів секунди (проти тремору та випадкових дотиків)',sm_hold:'утримання',g_home:'▦ Головний екран і плитки',s_resume:'Під час запуску відкривати екран, на якому закінчили (наприклад, 🎤 «Говорить співрозмовник» або «Абетку»)',sm_resume:'запуск з останнього екрана',g_mic:'🎤 Підказка за сказаним',g_abc:'🔤 Абетка',g_net:'🌐 Інтернет (необов’язково)',
   s_recent:'Нещодавно сказані: скільки останніх фраз, вимовлених через 🎤 і «Абетку», показувати на головному екрані',
   s_showauto:'«Говорить співрозмовник»: проговорювати розпізнане одразу',s_clipauto:'«Говорить співрозмовник»: одразу показувати текст, скопійований у месенджері (коли перемикаєтеся в застосунок)',clip_show:'Показати скопійоване',clip_empty:'Скопійованого тексту немає. У месенджері натисніть на повідомлення й виберіть «Копіювати».',clip_err:'Немає доступу до скопійованого тексту. Дозвольте сайту доступ до буфера обміну (значок ліворуч від адреси в Chrome → Дозволи).',s_showemoji:'«Говорить співрозмовник»: показувати картинки-емодзі поруч зі знайомими словами',
   sm_on:'увімк.',sm_off:'вимк.',sm_guard:'захист',sm_simple:'спрощений вигляд',sm_auto:'проговорювати одразу',sm_abchide:'згортати літери',sm_words:'слова онлайн',sm_phr:'фрази онлайн',sm_diary:'щоденник',sm_recent:'нещодавні',
@@ -965,9 +965,9 @@ uk:{title:'Говоримо разом',g_sos:'👥 Близькі: дзвіно
   s_abchide:'Абетка: згортати панель з літерами після кожної натиснутої літери, щоб було видно більше слів (повернути її можна кнопкою «Показати літери»; після вибору слова або видалення літери вона з’являється сама)',
   t_sug:'Говорю я',t_show:'Говорить співрозмовник',show_empty:'Натисніть «Говорити» і скажіть фразу: вона з’явиться тут великим текстом і пролунає голосом телефона.',show_ph:'Або впишіть фразу й натисніть кнопку',show_btn:'Показати й проговорити',show_auto:'Проговорювати розпізнане одразу',show_hist:'Останні п’ять фраз (натисніть, щоб показати знову; 🗑 — видалити):',m_more:'Показати повністю',m_less:'Згорнути',
   m_show_note:'Говорить співрозмовник: фраза розпізнається, показується великим текстом і проговорюється голосом телефона. Це допомагає, коли людина не впізнає живе мовлення, але розуміє синтезований голос або читає. Фраза не мусить бути у словнику. Останні п’ять фраз зберігаються на цьому телефоні, доки ви їх не видалите. Розпізнавання мовлення виконує браузер (зазвичай потрібен інтернет, див. «Довідка»); без інтернету можна вписати фразу.',
-  g_main:'Основне',g_voice:'Озвучення',g_touch:'Керування й натискання',g_ease:'Менше втоми',g_data:'Дані',g_about:'ℹ️ Про застосунок',s_tour:'🎓 Пропонувати навчання під час першого входу на екран',s_tour_reset:'🔄 Почати навчання заново',s_tour_done:'Готово: навчання знову буде запропоновано на кожному екрані.',hlp_all:'Уся довідка',hlp_toc:'Натисніть на заголовок, щоб прочитати пункт. У режимах (🎤, «Абетка», плитки) кнопка ❓ відкриває довідку лише про цей режим.',hlp_open:'Розгорнути всі пункти',hlp_close:'Згорнути всі пункти',ab_desc:'Комунікаційна дошка для людей з афазією та апраксією після інсульту та їхніх близьких.',ab_f:['Безкоштовно, без реклами й реєстрації.','Працює без інтернету (розпізнаванню мовлення 🎤 зазвичай потрібна мережа).','Дані зберігаються лише на цьому пристрої, застосунок не записує голос.'],ab_auth:'Автор',ab_src:'Вихідний код та інструкції',ab_lic:'Ліцензія MIT. Код написав ШІ-асистент Claude (Anthropic) за завданням і під керівництвом автора.',
+  g_main:'⚙️ Основне',g_voice:'🔊 Озвучення',g_touch:'✋ Керування й натискання',g_ease:'Менше втоми',g_data:'💾 Дані',g_about:'ℹ️ Про застосунок',s_tour:'🎓 Пропонувати навчання під час першого входу на екран',s_tour_reset:'🔄 Почати навчання заново',s_tour_done:'Готово: навчання знову буде запропоновано на кожному екрані.',hlp_all:'Уся довідка',hlp_toc:'Натисніть на заголовок, щоб прочитати пункт. У режимах (🎤, «Абетка», плитки) кнопка ❓ відкриває довідку лише про цей режим.',hlp_open:'Розгорнути всі пункти',hlp_close:'Згорнути всі пункти',ab_desc:'Комунікаційна дошка для людей з афазією та апраксією після інсульту та їхніх близьких.',ab_f:['Безкоштовно, без реклами й реєстрації.','Працює без інтернету (розпізнаванню мовлення 🎤 зазвичай потрібна мережа).','Дані зберігаються лише на цьому пристрої, застосунок не записує голос.'],ab_auth:'Автор',ab_src:'Вихідний код та інструкції',ab_lic:'Ліцензія MIT. Код написав ШІ-асистент Claude (Anthropic) за завданням і під керівництвом автора.',
   s_lang:'Мова фраз та озвучення',s_uilang:'Мова меню та довідки',ui_auto:'Як у фраз та озвучення',
-  s_size:'Розмір плиток',sz_m:'Звичайний',sz_l:'Великий',sz_xl:'Дуже великий (по одній у ряд)',
+  s_txt:'Розмір тексту',tx_m:'Звичайний',tx_l:'Крупний (+15 %)',tx_xl:'Дуже крупний (+30 %)',s_txtn:'Для написів, кнопок, налаштувань і довідки. Додається до масштабу шрифту в телефоні.',s_size:'Розмір плиток',sz_m:'Звичайний',sz_l:'Великий',sz_xl:'Дуже великий (по одній у ряд)',
   s_guard:'Захист від випадкових натискань (повторне торкання швидше за цей час ігнорується)',gd_0:'Вимкнено',gd_400:'0,4 с',gd_800:'0,8 с',gd_1500:'1,5 с',
   s_hand:'Нижня панель кнопок',hd_right:'Для правої руки (як зараз)',hd_left:'Для лівої руки (дзеркально)',
   s_hear:'Спершу почути, потім обрати: перше натискання на плитку вимовляє слово, друге обирає її',
@@ -1003,7 +1003,7 @@ uk:{title:'Говоримо разом',g_sos:'👥 Близькі: дзвіно
    ['Ситуації','На рівнях «Легке 1–3» наприкінці головного екрана є плитка «Ситуації»: візит до лікаря, аптека, магазин, гості, телефонна розмова. Фрази в них підібрано під конкретну ситуацію. Якщо ви раніше правили плитки легкого рівня, натисніть у редакторі «Скинути рівень», щоб отримати нові теми.'],
    ['Почути, потім обрати (⚙️)','Якщо увімкнено, перше натискання на плитку лише вимовляє слово й обводить плитку жовтою рамкою, а друге натискання на ту саму плитку обирає її. Натискання на іншу плитку знову лише озвучує її.'],
    ['Розбір по складах (⚙️)','Якщо увімкнено, довге натискання на плитку відкриває слово по складах: воно вимовляється повільно, а натискання на склад вимовляє його окремо. Поділ на склади приблизний. Використовуйте за рекомендацією логопеда.'],
-   ['Керування й захист від натискань (⚙️)','Розмір плиток (звичайний, великий, по одній у ряд); захист від випадкових натискань (повторні торкання швидше за обраний час ігноруються); нижня панель для правої чи лівої руки; «слово одним натисканням» для списків слів на екранах 🎤 і «Абетка»; вібрація; «не гасити екран».'],
+   ['Керування й захист від натискань (⚙️)','Розмір плиток (звичайний, великий, по одній у ряд); «Розмір тексту» — звичайний, крупний або дуже крупний, додається до масштабу шрифту в телефоні («Головний екран і плитки»); захист від випадкових натискань (повторні торкання швидше за обраний час ігноруються); нижня панель для правої чи лівої руки; «слово одним натисканням» для списків слів на екранах 🎤 і «Абетка»; вібрація; «не гасити екран».'],
    ['Менше втоми (⚙️)','«Говорити одразу» прибирає запитання «…?»: фраза звучить одразу після натискання на плитку чи підказку (у темах «Здоров’я» та «Ліки» і для фраз з інтернету запитання залишається). Блок «Часто» можна вимкнути, щоб плитки завжди стояли на своїх місцях.'],
    ['Щоденник спілкування','Відкривається з налаштувань. На телефоні зберігаються вимовлені фрази з датою й часом (останні 1000). Видно активність за 7 днів і найчастіші фрази; можна зберегти текстовий файл для логопеда. Щоденник можна вимкнути й очистити.'],
    ['Резервна копія',['У налаштуваннях: «Зберегти копію даних» створює файл з усіма налаштуваннями, правками плиток і щоденником, «Завантажити копію даних» відновлює їх (наприклад, на новому телефоні). Зробіть копію перед очищенням даних браузера чи зміною телефона.','Переустановлення. «Говоримо разом» і «Знову слова» встановлюються поруч як окремі застосунки. Якщо після видалення Chrome не пропонує встановити застосунок знову, очистьте дані сайту: налаштування Chrome → «Налаштування сайтів» → «Усі сайти» → bispalov.github.io → «Очистити й скинути» (назви пунктів можуть трохи відрізнятися).','⚠️ Обидва застосунки розміщені на одній адресі (bispalov.github.io), тому очищення видаляє дані обох: налаштування, плитки, фрази, щоденник, словники. Спершу збережіть резервну копію в кожному застосунку, а після встановлення завантажте її назад.']],
@@ -1024,7 +1024,7 @@ uk:{title:'Говоримо разом',g_sos:'👥 Близькі: дзвіно
    ['Встановлення й оновлення',['У Chrome відкрийте меню ⋮ → «Установити застосунок» (або «Додати на головний екран»).','Після першого запуску застосунок працює без інтернету.','Нова версія підтягується сама під час відкриття з інтернетом. Номер версії видно внизу налаштувань.']],
    ['Поради щодо спілкування',['Давайте час: не поспішайте й не договорюйте за людину.','Ставте запитання, на які можна відповісти «так» або «ні».','Говоріть короткими фразами, спокійно й не перебиваючи.','Хваліть спроби — важлива сама спроба сказати, а не безпомилковість.']]
   ]},
-  s_title:'⚙️ Налаштування',s_level:'Ступінь порушення мовлення в людини',s_gender:'Стать мовця (для дієслів минулого часу)',s_theme:'Тема оформлення',s_voice:'Голос озвучення',s_rate:'Швидкість мовлення',s_pitch:'Висота тону',s_test:'🔊 Перевірити голос',s_close:'Закрити',
+  s_title:'⚙️ Налаштування',s_level:'Ступінь порушення мовлення в людини',s_gender:'Стать мовця (для дієслів минулого часу)',s_theme:'Тема оформлення',s_voice:'Голос озвучення',s_rate:'Швидкість мовлення',s_pitch:'Висота тону',s_test:'🔊 Перевірити голос',s_close:'✕ Закрити',
   g_f:'Жіноча — «випила»',g_m:'Чоловіча — «випив»',th_dark:'Темна 🌙',th_light:'Світла ☀️',
   lvl:{L1:'Важке — прості слова',L2:'Середнє — категорії',L3:'Легке 1 — початок + закінчення',L4:'Легке 2 — фраза з 3 частин',L5:'Легке 3 — складні фрази'},
   lv:{L1:'Підходить, якщо людині дуже важко говорити. Великі плитки з найпотрібнішими словами.',L2:'Підходить, якщо людина вимовляє окремі слова. Вибір категорії, потім уточнення.',L3:'Підходить, якщо людина починає фразу, але не може згадати закінчення. Тема → початок фрази («Я хочу…») → закінчення. Можна сказати й один початок.',L4:'Підходить, якщо потрібні трохи докладніші фрази. Тема → початок → дія → предмет; зупинитися можна на будь-якому кроці.',L5:'Підходить, якщо мовлення майже збережене, але бракує слів. Фрази до 5 частин з уточненням (коли, де, навіщо, чому), зокрема в минулому часі: «Я вже випила ранкові таблетки».'},
@@ -1044,7 +1044,7 @@ uk:{title:'Говоримо разом',g_sos:'👥 Близькі: дзвіно
   m_ext_off:'Відповідних фраз немає у словнику. Онлайн-пошук можна ввімкнути: ⚙️ → «Онлайн-пошук фраз».',
   m_online:'Пошукати в інтернеті',m_searching:'Шукаю варіанти…',m_online_res:'Варіанти з інтернету — натисніть, і вас запитають «…?»:',m_online_none:'Онлайн-пошук теж нічого не запропонував.',
   m_title:'🎤 Підказка за сказаним',m_slotonl:'Знайти онлайн',m_slotnone:'Онлайн нічого не знайшов',m_extra:'Схоже, це зайве слово.',m_slotq:'Що малося на увазі замість',m_keep:'✓ Залишити',m_rm:'✕ Прибрати',m_chk:'Перевірити слово',m_builds:'Натиснути — варіанти · утримувати — переставити',m_morew:'Ще слова',m_typeit:'Вписати або виправити текст',m_asheard:'Почуті слова:',m_all:'Уся фраза в рамку',m_fn:'Я, в, на, не…',m_build:'Натисніть слово — відкриються варіанти заміни. Утримуйте слово й перетягніть — зміниться порядок:',m_buildsay:'Сказати',m_buildclr:'Очистити',m_freq:'Часто обирали:',m_forget:'Забути запам’ятані фрази',m_forgetq:'Забути всі фрази, запам’ятані за вибором із підказок, і особистий словник вимови?',m_say:'Говорити',m_stop:'Зупинити',m_cont:'Слухати без зупинки',m_contOn:'Слухаю без зупинки…',m_listen:'Слухаю… говоріть',m_heard:'Що почуто (можна виправити або вписати слова):',m_sugg:'Можливо, ви хотіли сказати — натисніть на фразу:',m_none:'Відповідних фраз не знайдено. Спробуйте сказати інакше або впишіть слова.',m_nomic:'Немає доступу до мікрофона. Дозвольте його в налаштуваннях браузера.',m_nosr:'Розпізнавання мовлення в цьому браузері недоступне. Впишіть слова вручну.',m_net:'Для розпізнавання потрібен інтернет. Впишіть слова вручну.',m_nosp:'Нічого не почуто. Спробуйте ще раз.',m_err:'Не вдалося розпізнати. Спробуйте ще раз або впишіть слова.',m_note:'Розпізнавання мовлення виконує браузер Chrome: зазвичай потрібен інтернет, а запис голосу може оброблятися на серверах Google. Добір фраз за знайденими словами працює без інтернету. Порушене мовлення розпізнати важко, тому слова можна вписати вручну (зокрема голосовим уведенням клавіатури).',f_edit:'Змінити списки на головному екрані',f_clear:'🗑️ Прибрати всі',f_done:'Готово',f_cclear:'Прибрати всі фрази з цього списку на головному екрані?',f_hint:'Натисніть на фразу, щоб прибрати її з блоку.',e_name:'Назва',e_phrase:'Фраза',ln_ru:'російською',ln_uk:'українською',ln_en:'англійською'},
-en:{title:'Let’s talk together',g_sos:'👥 Loved ones: call and message',s_sosnote:'One or two names and numbers. A large call button appears on the red Help screen (the phone still asks you to confirm the call). Numbers are stored only on this phone.',s_msg:'Message to loved ones (button in the “Said” window and on the Help screen)',msg_off:'Off',msg_sharel:'Choose an app (Share menu)',msg_send:'Send…',msg_note_wa:'The “✉️ WhatsApp: Name” button opens a chat with this person in WhatsApp with the text filled in — then tap Send in WhatsApp. The number needs the country code, for example +44 7700 900123.',msg_wa_bad:'A number without a country code (starting with 0) gets no WhatsApp button. Add the country code: +…',msg_note_sms:'The “✉️ SMS: Name” button opens an SMS to this person with the text filled in — then tap Send. Your carrier may charge for SMS.',msg_note_share:'The “✉️ Send…” button opens the Share menu: choose an app (Viber, Telegram…) and the recipient.',s_sosname:'Name',s_sostel:'Phone number',sm_nosos:'not set',s_barlbl:'Bottom bar labels',bl_big:'Large',bl_off:'Icons only',s_holdsel:'Hold to select: tiles and large buttons work only when held for about half a second (against tremor and accidental touches)',sm_hold:'hold',g_home:'Home screen and tiles',s_resume:'On start, open the screen you finished on (for example, 🎤 “The other person speaks” or ABC)',sm_resume:'start on last screen',g_mic:'🎤 Suggestions from what was said',g_abc:'🔤 ABC',g_net:'Internet (optional)',
+en:{title:'Let’s talk together',g_sos:'👥 Loved ones: call and message',s_sosnote:'One or two names and numbers. A large call button appears on the red Help screen (the phone still asks you to confirm the call). Numbers are stored only on this phone.',s_msg:'Message to loved ones (button in the “Said” window and on the Help screen)',msg_off:'Off',msg_sharel:'Choose an app (Share menu)',msg_send:'Send…',msg_note_wa:'The “✉️ WhatsApp: Name” button opens a chat with this person in WhatsApp with the text filled in — then tap Send in WhatsApp. The number needs the country code, for example +44 7700 900123.',msg_wa_bad:'A number without a country code (starting with 0) gets no WhatsApp button. Add the country code: +…',msg_note_sms:'The “✉️ SMS: Name” button opens an SMS to this person with the text filled in — then tap Send. Your carrier may charge for SMS.',msg_note_share:'The “✉️ Send…” button opens the Share menu: choose an app (Viber, Telegram…) and the recipient.',s_sosname:'Name',s_sostel:'Phone number',sm_nosos:'not set',s_barlbl:'Bottom bar labels',bl_big:'Large',bl_off:'Icons only',s_holdsel:'Hold to select: tiles and large buttons work only when held for about half a second (against tremor and accidental touches)',sm_hold:'hold',g_home:'▦ Home screen and tiles',s_resume:'On start, open the screen you finished on (for example, 🎤 “The other person speaks” or ABC)',sm_resume:'start on last screen',g_mic:'🎤 Suggestions from what was said',g_abc:'🔤 ABC',g_net:'🌐 Internet (optional)',
   s_recent:'Recently said: how many of the last phrases spoken through 🎤 and ABC to show on the home screen',
   s_showauto:'“The other person speaks”: speak the recognized text right away',s_clipauto:'“The other person speaks”: show text copied in a messenger right away (when you switch to the app)',clip_show:'Show copied text',clip_empty:'No copied text. In the messenger, tap the message and choose Copy.',clip_err:'No access to the copied text. Allow clipboard access for this site (icon left of the address in Chrome → Permissions).',s_showemoji:'“The other person speaks”: show emoji pictures next to familiar words',
   sm_on:'on',sm_off:'off',sm_guard:'tap guard',sm_simple:'simplified view',sm_auto:'speak right away',sm_abchide:'collapse letters',sm_words:'words online',sm_phr:'phrases online',sm_diary:'diary',sm_recent:'recent',
@@ -1064,9 +1064,9 @@ en:{title:'Let’s talk together',g_sos:'👥 Loved ones: call and message',s_so
   s_abchide:'ABC: collapse the letter panel after every letter tapped so more words are visible (bring it back with the “Show letters” button; it reappears by itself after a word is chosen or a letter is deleted)',
   t_sug:'I’m speaking',t_show:'The other person speaks',show_empty:'Tap “Speak” and say a phrase: it appears here in large text and is spoken by the phone’s voice.',show_ph:'Or type a phrase and press the button',show_btn:'Show and speak',show_auto:'Speak the recognized text right away',show_hist:'Last five phrases (tap to show again; 🗑 deletes):',m_more:'Show all',m_less:'Collapse',
   m_show_note:'The other person speaks: the phrase is recognized, shown in large text and spoken in the phone’s voice. This helps when the person does not recognize live speech but understands a synthesized voice or can read. The phrase need not be in the vocabulary. The last five phrases are kept on this phone until you delete them. Speech recognition is done by the browser (usually needs the internet, see Help); without the internet you can type the phrase.',
-  g_main:'General',g_voice:'Speech',g_touch:'Controls and taps',g_ease:'Less fatigue',g_data:'Data',g_about:'ℹ️ About',s_tour:'🎓 Offer a tutorial the first time a screen is opened',s_tour_reset:'🔄 Restart the tutorial',s_tour_done:'Done: the tutorial will be offered again on every screen.',hlp_all:'Full help',hlp_toc:'Tap a heading to read the item. Inside a mode (🎤, ABC, tiles) the ❓ button opens help about that mode only.',hlp_open:'Expand all items',hlp_close:'Collapse all items',ab_desc:'A communication board for people with aphasia and apraxia after a stroke and their loved ones.',ab_f:['Free, no ads, no sign-up.','Works offline (speech recognition 🎤 usually needs the internet).','Data stays on this device only; the app never records the voice.'],ab_auth:'Author',ab_src:'Source code and instructions',ab_lic:'MIT license. The code was written by the AI assistant Claude (Anthropic) on the task and under the direction of the author.',
+  g_main:'⚙️ General',g_voice:'🔊 Speech',g_touch:'✋ Controls and taps',g_ease:'Less fatigue',g_data:'💾 Data',g_about:'ℹ️ About',s_tour:'🎓 Offer a tutorial the first time a screen is opened',s_tour_reset:'🔄 Restart the tutorial',s_tour_done:'Done: the tutorial will be offered again on every screen.',hlp_all:'Full help',hlp_toc:'Tap a heading to read the item. Inside a mode (🎤, ABC, tiles) the ❓ button opens help about that mode only.',hlp_open:'Open all items',hlp_close:'Close all items',ab_desc:'A communication board for people with aphasia and apraxia after a stroke and their loved ones.',ab_f:['Free, no ads, no sign-up.','Works offline (speech recognition 🎤 usually needs the internet).','Data stays on this device only; the app never records the voice.'],ab_auth:'Author',ab_src:'Source code and instructions',ab_lic:'MIT license. The code was written by the AI assistant Claude (Anthropic) on the task and under the direction of the author.',
   s_lang:'Language of phrases and speech',s_uilang:'Menu and help language',ui_auto:'Same as phrases and speech',
-  s_size:'Tile size',sz_m:'Normal',sz_l:'Large',sz_xl:'Extra large (one per row)',
+  s_txt:'Text size',tx_m:'Normal',tx_l:'Large (+15%)',tx_xl:'Very large (+30%)',s_txtn:'For labels, buttons, settings and help. Added to the font size set in the phone.',s_size:'Tile size',sz_m:'Normal',sz_l:'Large',sz_xl:'Extra large (one per row)',
   s_guard:'Accidental-tap protection (repeat taps faster than this are ignored)',gd_0:'Off',gd_400:'0.4 s',gd_800:'0.8 s',gd_1500:'1.5 s',
   s_hand:'Bottom button bar',hd_right:'For the right hand (as is)',hd_left:'For the left hand (mirrored)',
   s_hear:'Hear first, then choose: the first tap on a tile says the word, the second tap selects it',
@@ -1113,7 +1113,7 @@ en:{title:'Let’s talk together',g_sos:'👥 Loved ones: call and message',s_so
    ['Situations','In the Mild 1–3 levels the last tile of the home screen is “Situations”: doctor visit, pharmacy, store, guests, phone call. The phrases are chosen for each situation. If you edited tiles of a mild level earlier, tap “Reset level” in the editor to get the new topics.'],
    ['Hear first, then choose (⚙️)','When on, the first tap on a tile only says the word and outlines the tile in yellow; a second tap on the same tile selects it. Tapping another tile only says that one.'],
    ['Syllable view (⚙️)','When on, a long press on a tile shows the word in syllables: it is spoken slowly and tapping a syllable says it alone. The syllable split is approximate. Use on a speech therapist’s advice.'],
-   ['Controls and tap protection (⚙️)','Tile size (normal, large, one per row); accidental-tap protection (repeat taps faster than the chosen time are ignored); bottom bar for the right or left hand; “one tap speaks a word” for word lists on the 🎤 and ABC screens; vibration; “keep screen on”.'],
+   ['Controls and tap protection (⚙️)','Tile size (normal, large, one per row); “Text size” — normal, large or very large, added to the font size set in the phone (“Home screen and tiles”); accidental-tap protection (repeat taps faster than the chosen time are ignored); bottom bar for the right or left hand; “one tap speaks a word” for word lists on the 🎤 and ABC screens; vibration; “keep screen on”.'],
    ['Less fatigue (⚙️)','“Speak immediately” removes the “…?” question: the phrase is spoken right after tapping a tile or a suggestion (in Health and Medicines and for phrases from the internet the question stays). The “Often” block can be turned off so tiles always stay in place.'],
    ['Communication diary','Opens from Settings. The phone stores the spoken phrases with date and time (the last 1000). You can see activity over 7 days and the most frequent phrases, and save a text file for a speech therapist. The diary can be turned off and cleared.'],
    ['Backup',['In Settings, “Save a data backup” creates a file with all settings, tile edits and the diary; “Load a data backup” restores them (for example, on a new phone). Make a backup before clearing browser data or changing phones.','Reinstalling. “Let’s talk together” and “Words Again” install side by side as separate apps. If Chrome does not offer to install the app again after you removed it, clear the site data: Chrome settings → “Site settings” → “All sites” → bispalov.github.io → “Clear & reset” (item names may differ slightly).','⚠️ Both apps live at the same address (bispalov.github.io), so clearing removes the data of both: settings, tiles, phrases, diary, word lists. First save a backup in each app, and load it back after installing.']],
@@ -1134,7 +1134,7 @@ en:{title:'Let’s talk together',g_sos:'👥 Loved ones: call and message',s_so
    ['Install and updates',['In Chrome open the menu ⋮ → “Install app” (or “Add to Home screen”).','After the first launch the app works without the internet.','A new version loads by itself when the app is opened online. The version number is at the bottom of Settings.']],
    ['Tips for communicating',['Give time: do not rush or finish the person’s sentences.','Ask questions that can be answered with “yes” or “no”.','Speak in short phrases, calmly and without interrupting.','Praise attempts: the effort to speak matters more than being error-free.']]
   ]},
-  s_title:'⚙️ Settings',s_level:'Degree of the person’s speech impairment',s_gender:'Speaker’s gender (for Russian and Ukrainian past-tense verbs)',s_theme:'Theme',s_voice:'Speech voice',s_rate:'Speech rate',s_pitch:'Pitch',s_test:'🔊 Test voice',s_close:'Close',
+  s_title:'⚙️ Settings',s_level:'Degree of the person’s speech impairment',s_gender:'Speaker’s gender (for Russian and Ukrainian past-tense verbs)',s_theme:'Theme',s_voice:'Speech voice',s_rate:'Speech rate',s_pitch:'Pitch',s_test:'🔊 Test voice',s_close:'✕ Close',
   g_f:'Female — Russian “выпила”',g_m:'Male — Russian “выпил”',th_dark:'Dark 🌙',th_light:'Light ☀️',
   lvl:{L1:'Severe — simple words',L2:'Moderate — categories',L3:'Mild 1 — start + ending',L4:'Mild 2 — 3-part phrase',L5:'Mild 3 — complex phrases'},
   lv:{L1:'For when speaking is very hard. Large tiles with the most needed words.',L2:'For when the person says single words. Choose a category, then a detail.',L3:'For when the person starts a phrase but cannot recall the ending. Topic → start of the phrase (“I want…”) → ending. The start alone can be spoken too.',L4:'For when somewhat more detailed phrases are needed. Topic → start → action → object; you can stop at any step.',L5:'For when speech is nearly preserved but words are missing. Phrases of up to 5 parts with details (when, where, why), including the past tense: “I have already taken my morning pills”.'},
@@ -1159,6 +1159,7 @@ const DEFAULTS = {
   theme: 'dark', level: 'L2', rate: 0.85, pitch: 1.0, voices: {}, gender: 'f',
   uiLang: 'auto',   // язык меню и справки: auto = как у фраз
   size: 'm',        // размер плиток: m / l / xl
+  txt: 'm',         // размер текста: m / l (+15 %) / xl (+30 %)
   guard: 0,         // защита от случайных нажатий, мс
   hand: 'right',    // положение нижней панели: right / left
   wordOnline: false,   // бесплатный онлайн-поиск слов (Викисловарь, Datamuse)
@@ -1189,6 +1190,7 @@ if(!settings.voices || typeof settings.voices !== 'object') settings.voices = {}
 if(!['L1','L2','L3','L4','L5'].includes(settings.level)) settings.level = 'L2';
 if(!['auto','ru','uk','en'].includes(settings.uiLang)) settings.uiLang = 'auto';
 if(!['s','m','l','xl'].includes(settings.size)) settings.size = 'm';
+if(!['m','l','xl'].includes(settings.txt)) settings.txt = 'm';
 if(![0,400,800,1500].includes(+settings.guard)) settings.guard = 0;
 settings.guard = +settings.guard;
 if(settings.hand!=='left') settings.hand = 'right';
@@ -1208,6 +1210,11 @@ function applyTheme(){
   if(themeMeta) themeMeta.setAttribute('content', settings.theme === 'dark' ? '#12181F' : '#16384F');
 }
 applyTheme();
+
+// v20: «Размер текста» — множитель --ts для надписей; клавиатура и поле набора не меняются (DESIGN.md)
+const TXT={m:1,l:1.15,xl:1.3};
+function applyText(){const r=document.documentElement.style,k=TXT[settings.txt]||1;if(k===1)r.removeProperty('--ts');else r.setProperty('--ts',k)}
+applyText();
 
 /* ---------- Словари под разные уровни нарушения речи ---------- */
 const L=(l,s,e)=>({id:'d'+Math.random().toString(36).slice(2,8),l,s,e});
@@ -2369,6 +2376,7 @@ function render(){
   const pp=(c&&B)?parts(path):[];
   const topics=path.filter(n=>n.tp);
   $('#ttl').textContent=!c?u('title'):(B?(topics.length?topics:[path[0]]).map(n=>t(n.l)).join(' › '):path.map(n=>t(n.l)).join(' › '));
+  if(c)m.append(h('div','crumb',$('#ttl').textContent));   // узкий экран: название раздела не в шапке, а здесь
 
   if(c&&B){
     if(pp.length){
@@ -2955,10 +2963,11 @@ function applyUI(){
   // «Азбука» не нужна на тяжёлом уровне
   $('#abcBtn').hidden=settings.level==='L1';
   document.body.classList.toggle('no-abc',settings.level==='L1');
-  document.documentElement.setAttribute('data-size',settings.size);
+  document.documentElement.setAttribute('data-size',settings.size);applyText();
   document.querySelectorAll('#bar button').forEach((b,i)=>{b.style.order=settings.hand==='left'?5-i:i});
   document.body.classList.toggle('bar-nolbl',settings.barLbl==='off');
   setAwake();
+  Promise.resolve().then(fitBtns);
 }
 
 $('#home').onclick=()=>{if(sos())return;closeOv();stopRec();mvLeave();abc=null;hearOn=false;path=[];render()};
@@ -2993,7 +3002,7 @@ function settSum(g){
   switch(g){
     case 'main':return selTxt('#setLang')+' · '+selTxt('#setSeg')+($('#setTourOffer').checked?' · 🎓':'');
     case 'voice':return selTxt('#setVoice')+' · '+$('#setRate').value;
-    case 'home':return ($('#setResume').checked?uh('sm_resume')+' · ':'')+selTxt('#setSize')+' · '+uh('freq')+': '+onOff('#setFreq')+' · '+uh('sm_recent')+': '+$('#setRecent').value;
+    case 'home':return ($('#setResume').checked?uh('sm_resume')+' · ':'')+selTxt('#setSize')+($('#setText').value!=='m'?' · Аа '+selTxt('#setText').replace(/ \(.*/,''):'')+' · '+uh('freq')+': '+onOff('#setFreq')+' · '+uh('sm_recent')+': '+$('#setRecent').value;
     case 'touch':return uh('sm_guard')+': '+selTxt('#setGuard')+' · '+uh('sm_hold')+': '+onOff('#setHoldSel')+' · '+selTxt('#setHand');
     case 'sos':{const ns=[0,1].map(i=>$('#setSosT'+i).value.trim()?($('#setSosN'+i).value.trim()||$('#setSosT'+i).value.trim()):'').filter(Boolean);const mv=$('#setMsg').value,ms=mv==='off'?'':' · ✉️ '+(mv==='wa'?'WhatsApp':mv==='sms'?'SMS':uh('msg_sharel'));return (ns.length?'📞 '+ns.join(', '):uh('sm_nosos'))+ms}
     case 'mic':return uh('sm_simple')+': '+onOff('#setHearSimple')+' · '+uh('sm_auto')+': '+onOff('#setShowAuto')+($('#setClipAuto').checked?' · 📋':'');
@@ -3119,6 +3128,7 @@ $('#closeSettBtn').onclick = () => {
   settings.gender = $('#setGender').value;
   settings.uiLang = $('#setUiLang').value;
   settings.size = $('#setSize').value;
+  settings.txt = $('#setText').value;
   settings.guard = +$('#setGuard').value;
   settings.hand = $('#setHand').value;
   settings.recentN = +$('#setRecent').value;
@@ -4526,7 +4536,7 @@ const today=()=>dayKey(Date.now());
 function drawDiary(){
   const S=diaryStats();
   diaryEl.innerHTML='';
-  const head=h('div','helphead');
+  const head=headWatch(h('div','helphead'));
   head.append(h('h2',null,uh('d_title')),h('button',null,uh('s_close'),()=>{diaryEl.style.display='none'}));
   diaryEl.append(head);
   if(!settings.log)diaryEl.append(h('p','note',uh('d_off')));
@@ -4608,8 +4618,8 @@ function closeEd(){
 }
 function drawEd(){
   ed.innerHTML='';
-  const eh=h('div','helphead');
-  eh.append(h('h2',null,uh('e_title')),h('button',null,uh('e_close'),closeEd));
+  const eh=headWatch(h('div','helphead'));
+  eh.append(h('h2',null,uh('e_title')),h('button',null,uh('s_close'),closeEd));
   ed.append(eh,h('p','note',isB()?uh('e_noteB'):uh('e_note')));
 
   // 1. Раздел
@@ -4726,7 +4736,7 @@ function drawHelp(ctx){
   helpEl.innerHTML='';
   const H=uh('helpDoc'),close=()=>{helpEl.style.display='none'};
   const keys=helpMode&&H.s.length===HELP_KEYS.length?HELP_CTX[helpMode]:null;
-  const head=h('div','helphead');
+  const head=headWatch(h('div','helphead'));
   head.append(h('h2',null,keys?H.title+': '+helpCtxName(helpMode):H.title),h('button',null,uh('s_close'),close));
   helpEl.append(head);
   const all=()=>{drawHelp(null);helpEl.scrollTop=0};
@@ -5278,7 +5288,7 @@ uk:{
   level:['Складність плиток (⚙️)',['Як влаштовані плитки на головному екрані. Це не оцінка людини: людина може мислити як завжди й обрати прості плитки, бо так швидше.','Прості слова — кілька великих плиток: вода, їжа, туалет, болить.','Категорії й уточнення — теми, а всередині уточнення.','Фрази: початок + закінчення — тема → «Я хочу…» → закінчення.','Фрази з 3 частин — «Я хочу» → «пити» → «чай».','Повні фрази — до п’яти частин з уточненням (коли, де, навіщо, чому), зокрема в минулому часі.']],
   about:['Для чого застосунок','«Мій голос» — голос для людини, яка розуміє мовлення, але не може говорити: після інсульту (тяжка афазія, апраксія), при БАС, ДЦП, аутизмі без мовлення, після видалення гортані, з трахеостомою чи на ШВЛ, при тяжкій дизартрії. Людина обирає плитку або пише фразу — телефон вимовляє її вголос. Мікрофон самій людині не потрібен. Усе працює без інтернету, дані залишаються на телефоні.'],
   start:['Швидкий старт',['Якщо людина читає й пише — натисніть угорі «⌨️ Писати»: літери, підказки слів, «🔊 Сказати». Щоб застосунок одразу відкривався там, виберіть це в ⚙️ → «⌨️ Писати і швидкі репліки».','Якщо читати важко — користуйтеся плитками на головному екрані: тема → фраза → «Так». Плитки можна змінити й додати фото в редакторі ✏️.','«✋ Так / Ні» на головному екрані — величезні кнопки «Так», «Ні», «Не знаю» та шкали болю й самопочуття.','Якщо руки слабкі — у ⚙️ → «Керування й натискання» виберіть «Вибір утриманням», «Натискання затримкою» або «Сканування».','Заповніть «🪪 Екстрену картку» і контакти близьких у ⚙️.']],
-  top:['Кнопки вгорі',['🏠 — на головний екран.','⌨️ Писати — швидкий набір тексту з підказкою слів і «Мої фрази».','👁 По літерах — для помічника: застосунок по черзі питає рядки літер і літери, людина відповідає знаком (моргання, кивок).','🎤 — говорить співрозмовник: його мовлення з’являється великим текстом (якщо людина погано чує), там же «📋 Показати скопійоване».','⚙️ — налаштування. ❓ — довідка: на головному екрані — уся, в інших режимах — лише про цей режим, угорі «🎓 Навчання». ✏️ — редактор плиток (на головному екрані).','Мова фраз та озвучення й мова меню обираються в ⚙️ → «Основне».']],
+  top:['Кнопки вгорі',['🏠 — на головний екран (на самому головному екрані замість неї — логотип).','⌨️ Писати — швидкий набір тексту з підказкою слів і «Мої фрази».','👁 По літерах — для помічника: застосунок по черзі питає рядки літер і літери, людина відповідає знаком (моргання, кивок).','🎤 — говорить співрозмовник: його мовлення з’являється великим текстом (якщо людина погано чує), там же «📋 Показати скопійоване».','⚙️ — налаштування. ❓ — довідка: на головному екрані — уся, в інших режимах — лише про цей режим, угорі «🎓 Навчання». ✏️ — редактор плиток (на головному екрані).','Мова фраз та озвучення й мова меню обираються в ⚙️ → «Основне».']],
   sett:['Налаштування (⚙️)','Налаштування розбито на групи: «Основне», «👥 Близькі: дзвінок і повідомлення», «🪪 Екстрена картка», «Озвучення», «Головний екран і плитки», «⌨️ Писати і швидкі репліки», «Керування й натискання» (спосіб вибору), «🎤 Співрозмовник», «Інтернет», «Дані», «ℹ️ Про застосунок». Натисніть на назву групи, щоб розгорнути її; відкрита завжди одна група, а під назвою згорнутої видно її головні значення. Зміни зберігаються одразу; «Закрити» лише закриває вікно.'],
   backup:['Резервна копія',['У налаштуваннях: «Зберегти копію даних» створює файл з усіма налаштуваннями, картою, «Моїми фразами», правками плиток і щоденником; «Завантажити копію даних» відновлює їх (наприклад, на новому телефоні). Можна завантажити й копію з «Говоримо разом» — перенесуться плитки й налаштування.','Переустановлення. «Мій голос», «Говоримо разом» і «Знову слова» встановлюються поруч як окремі застосунки. Якщо після видалення Chrome не пропонує встановити застосунок знову, очистьте дані сайту: налаштування Chrome → «Налаштування сайтів» → «Усі сайти» → bispalov.github.io → «Очистити й скинути» (назви пунктів можуть трохи відрізнятися).','⚠️ Усі три застосунки розміщені на одній адресі (bispalov.github.io), тому очищення видаляє дані всіх трьох. Спершу збережіть резервну копію в кожному застосунку, а після встановлення завантажте її назад.']],
   type:['⌨️ Писати: швидкий набір',['Головний екран для тих, хто читає й пише. Натискайте літери — над клавіатурою з’являються підказки: слова, що починаються з набраного, а після пробілу — слова, які зазвичай ідуть далі. Натискання на підказку вставляє слово.','Звідки підказки: спершу ваші слова й пари слів зі сказаних фраз (підказки вчаться), потім слова з фраз застосунку, потім частотний словник — вбудований (20 000 слів для української й російської, 10 000 для англійської) або повніший, завантажений у ⚙️ → «Дані» → «Словники». Якщо збігів мало — схожі слова (на випадок помилки). Слова, вибрані з інтернету чи в списку за першою літерою, додаються до словника на телефоні.','🌐 Пошук в інтернеті: якщо в ⚙️ → «Інтернет» увімкнено «Шукати слова онлайн», після двох набраних літер у кінці рядка підказок з’являється 🌐. Натискання шукає слово у Вікісловнику (для англійської ще Datamuse) — знайдені слова з’являються в тому ж рядку (гортайте вбік), ✕ повертає звичайні підказки. Вибране слово запам’ятовується й далі підказується без інтернету.','«🔊 Сказати» — телефон вимовляє фразу й показує її у вікні «Сказано» (там «👁 Показати співрозмовнику» і ✉️ повідомлення близьким). «⌫ Слово» стирає останнє слово, 🗑 — усе; «↶ Повернути» повертає стерте.','Розкладка «АБВ» (за абеткою, великі кнопки) або «ЙЦУКЕН» перемикається на панелі клавіатури; там же «Дрібніше / Крупніше», «123» (цифри й знаки) і «📱 Клавіатура телефона» — якщо зручніше писати звичайною клавіатурою телефона з її підказками.','Набраний текст зберігається на телефоні й не зникає після оновлення чи перезапуску застосунку; очищається після «Сказати». Для кожної мови — свій.']],
@@ -5296,7 +5306,7 @@ ru:{
   level:['Сложность плиток (⚙️)',['Как устроены плитки на главном экране. Это не оценка человека: человек может думать как всегда и выбрать простые плитки, потому что так быстрее.','Простые слова — несколько крупных плиток: вода, еда, туалет, больно.','Категории и уточнения — темы, а внутри уточнения.','Фразы: начало + окончание — тема → «Я хочу…» → окончание.','Фразы из 3 частей — «Я хочу» → «пить» → «чай».','Полные фразы — до пяти частей с уточнением (когда, где, зачем, почему), в том числе в прошедшем времени.']],
   about:['Для чего приложение','«Мой голос» — голос для человека, который понимает речь, но не может говорить: после инсульта (тяжёлая афазия, апраксия), при БАС, ДЦП, аутизме без речи, после удаления гортани, с трахеостомой или на ИВЛ, при тяжёлой дизартрии. Человек выбирает плитку или пишет фразу — телефон произносит её вслух. Микрофон самому человеку не нужен. Всё работает без интернета, данные остаются на телефоне.'],
   start:['Быстрый старт',['Если человек читает и пишет — нажмите вверху «⌨️ Писать»: буквы, подсказки слов, «🔊 Сказать». Чтобы приложение сразу открывалось там, выберите это в ⚙️ → «⌨️ Писать и быстрые реплики».','Если читать трудно — пользуйтесь плитками на главном экране: тема → фраза → «Да». Плитки можно изменить и добавить фото в редакторе ✏️.','«✋ Да / Нет» на главном экране — огромные кнопки «Да», «Нет», «Не знаю» и шкалы боли и самочувствия.','Если руки слабые — в ⚙️ → «Управление и нажатия» выберите «Выбор удержанием», «Нажатие задержкой» или «Сканирование».','Заполните «🪪 Экстренную карточку» и контакты близких в ⚙️.']],
-  top:['Кнопки вверху',['🏠 — на главный экран.','⌨️ Писать — быстрый набор текста с подсказкой слов и «Мои фразы».','👁 По буквам — для помощника: приложение по очереди спрашивает строки букв и буквы, человек отвечает знаком (моргание, кивок).','🎤 — говорит собеседник: его речь появляется крупным текстом (если человек плохо слышит), там же «📋 Показать скопированное».','⚙️ — настройки. ❓ — справка: на главном экране — вся, в других режимах — только об этом режиме, вверху «🎓 Обучение». ✏️ — редактор плиток (на главном экране).','Язык фраз и озвучки и язык меню выбираются в ⚙️ → «Основное».']],
+  top:['Кнопки вверху',['🏠 — на главный экран (на самом главном экране вместо неё — логотип).','⌨️ Писать — быстрый набор текста с подсказкой слов и «Мои фразы».','👁 По буквам — для помощника: приложение по очереди спрашивает строки букв и буквы, человек отвечает знаком (моргание, кивок).','🎤 — говорит собеседник: его речь появляется крупным текстом (если человек плохо слышит), там же «📋 Показать скопированное».','⚙️ — настройки. ❓ — справка: на главном экране — вся, в других режимах — только об этом режиме, вверху «🎓 Обучение». ✏️ — редактор плиток (на главном экране).','Язык фраз и озвучки и язык меню выбираются в ⚙️ → «Основное».']],
   sett:['Настройки (⚙️)','Настройки разбиты на группы: «Основное», «👥 Близкие: звонок и сообщение», «🪪 Экстренная карточка», «Озвучка», «Главный экран и плитки», «⌨️ Писать и быстрые реплики», «Управление и нажатия» (способ выбора), «🎤 Собеседник», «Интернет», «Данные», «ℹ️ О приложении». Нажмите на название группы, чтобы раскрыть её; открыта всегда одна группа, а под названием свёрнутой видны её главные значения. Изменения сохраняются сразу; «Закрыть» только закрывает окно.'],
   backup:['Резервная копия',['В настройках: «Сохранить копию данных» создаёт файл со всеми настройками, карточкой, «Моими фразами», правками плиток и дневником; «Загрузить копию данных» восстанавливает их (например, на новом телефоне). Можно загрузить и копию из «Говорим вместе» — перенесутся плитки и настройки.','Переустановка. «Мой голос», «Говорим вместе» и «Снова слова» ставятся рядом как отдельные приложения. Если после удаления Chrome не предлагает установить приложение снова, очистите данные сайта: настройки Chrome → «Настройки сайтов» → «Все сайты» → bispalov.github.io → «Очистить и сбросить» (названия пунктов могут немного отличаться).','⚠️ Все три приложения размещены на одном адресе (bispalov.github.io), поэтому очистка удаляет данные всех трёх. Сначала сохраните резервную копию в каждом приложении, а после установки загрузите её обратно.']],
   type:['⌨️ Писать: быстрый набор',['Главный экран для тех, кто читает и пишет. Нажимайте буквы — над клавиатурой появляются подсказки: слова, начинающиеся с набранного, а после пробела — слова, которые обычно идут дальше. Нажатие на подсказку вставляет слово.','Откуда подсказки: сначала ваши слова и пары слов из сказанных фраз (подсказки учатся), затем слова из фраз приложения, затем частотный словарь — встроенный (20 000 слов для украинского и русского, 10 000 для английского) или более полный, загруженный в ⚙️ → «Данные» → «Словари». Если совпадений мало — похожие слова (на случай опечатки). Слова, выбранные из интернета или в списке по первой букве, добавляются в словарь на телефоне.','🌐 Поиск в интернете: если в ⚙️ → «Интернет» включено «Искать слова онлайн», после двух набранных букв в конце строки подсказок появляется 🌐. Нажатие ищет слово в Викисловаре (для английского ещё Datamuse) — найденные слова появляются в той же строке (листайте вбок), ✕ возвращает обычные подсказки. Выбранное слово запоминается и дальше подсказывается без интернета.','«🔊 Сказать» — телефон произносит фразу и показывает её в окне «Сказано» (там «👁 Показать собеседнику» и ✉️ сообщение близким). «⌫ Слово» стирает последнее слово, 🗑 — всё; «↶ Вернуть» возвращает стёртое.','Раскладка «АБВ» (по алфавиту, крупные кнопки) или «ЙЦУКЕН» переключается на панели клавиатуры; там же «Мельче / Крупнее», «123» (цифры и знаки) и «📱 Клавиатура телефона» — если удобнее писать обычной клавиатурой телефона с её подсказками.','Набранный текст хранится на телефоне и не пропадает после обновления или перезапуска приложения; очищается после «Сказать». Для каждого языка — свой.']],
@@ -5314,7 +5324,7 @@ en:{
   level:['Tile complexity (⚙️)',['How the tiles on the home screen are built. This is not an assessment of the person: someone who thinks as usual may pick simple tiles because it is faster.','Simple words — a few large tiles: water, food, toilet, pain.','Categories and details — topics with details inside.','Phrases: start + ending — topic → “I want…” → ending.','3-part phrases — “I want” → “to drink” → “tea”.','Full phrases — up to five parts with details (when, where, why), including the past tense.']],
   about:['What the app is for','“My Voice” is a voice for a person who understands speech but cannot speak: after a stroke (severe aphasia, apraxia), with ALS, cerebral palsy, non-speaking autism, after a laryngectomy, with a tracheostomy or on a ventilator, with severe dysarthria. The person picks a tile or types a phrase, and the phone says it aloud. The person does not need the microphone. Everything works offline, and the data stays on the phone.'],
   start:['Quick start',['If the person can read and write, tap “⌨️ Type” at the top: letters, word suggestions, “🔊 Say”. To open the app there at start, choose it in ⚙️ → “⌨️ Typing and quick replies”.','If reading is hard, use the tiles on the home screen: topic → phrase → “Yes”. Tiles can be changed and given photos in the ✏️ editor.','“✋ Yes / No” on the home screen gives huge “Yes”, “No”, “I don’t know” buttons and pain and feeling scales.','If the hands are weak, choose “Hold to select”, “Dwell” or “Scanning” in ⚙️ → “Controls and taps”.','Fill in the “🪪 Emergency card” and the loved ones’ contacts in ⚙️.']],
-  top:['Top buttons',['🏠 — home screen.','⌨️ Type — fast typing with word suggestions and “My phrases”.','👁 Letter board — for a helper: the app asks about rows of letters and letters one by one, the person answers with a sign (a blink, a nod).','🎤 — the other person speaks: their speech appears in large text (if the person is hard of hearing); “📋 Show copied text” is there too.','⚙️ — settings. ❓ — help: the whole help on the home screen, only this mode elsewhere, with “🎓 Tutorial” at the top. ✏️ — tile editor (on the home screen).','The phrase and voice language and the menu language are chosen in ⚙️ → “Main”.']],
+  top:['Top buttons',['🏠 — home screen (on the home screen itself the logo is shown instead).','⌨️ Type — fast typing with word suggestions and “My phrases”.','👁 Letter board — for a helper: the app asks about rows of letters and letters one by one, the person answers with a sign (a blink, a nod).','🎤 — the other person speaks: their speech appears in large text (if the person is hard of hearing); “📋 Show copied text” is there too.','⚙️ — settings. ❓ — help: the whole help on the home screen, only this mode elsewhere, with “🎓 Tutorial” at the top. ✏️ — tile editor (on the home screen).','The phrase and voice language and the menu language are chosen in ⚙️ → “Main”.']],
   sett:['Settings (⚙️)','Settings are split into groups: “Main”, “👥 Loved ones: call and message”, “🪪 Emergency card”, “Voice”, “Home screen and tiles”, “⌨️ Typing and quick replies”, “Controls and taps” (how to select), “🎤 The other person”, “Internet”, “Data”, “ℹ️ About”. Tap a group name to open it; one group is open at a time, and the main values of a closed group are shown under its name. Changes are saved at once; “Close” only closes the window.'],
   backup:['Backup',['In Settings: “Save a data backup” creates a file with all settings, the card, “My phrases”, tile edits and the diary; “Load a data backup” restores them (for example, on a new phone). A backup from “Let’s talk together” can be loaded too: tiles and settings will move over.','Reinstalling. “My Voice”, “Let’s talk together” and “Words Again” install side by side as separate apps. If Chrome does not offer to install the app again after removing it, clear the site data: Chrome settings → “Site settings” → “All sites” → bispalov.github.io → “Clear & reset” (item names may differ slightly).','⚠️ All three apps live at the same address (bispalov.github.io), so clearing removes the data of all three. Save a backup in each app first, and load it back after installing.']],
   type:['⌨️ Type: fast typing',['The main screen for those who read and write. Tap letters and suggestions appear above the keyboard: words starting with what you typed, and after a space, words that usually come next. Tap a suggestion to insert the word.','Where suggestions come from: first your own words and word pairs from spoken phrases (suggestions learn), then words from the app’s phrases, then the frequency dictionary — built in (20,000 words for Ukrainian and Russian, 10,000 for English) or a fuller one downloaded in ⚙️ → “Data” → “Dictionaries”. If there are few matches, similar words are offered (in case of a typo). Words chosen online or in the first-letter list are added to the dictionary on the phone.','🌐 Online search: if “Look up words online” is on in ⚙️ → “Internet”, a 🌐 button appears at the end of the suggestions row after two typed letters. Tapping it looks the word up in Wiktionary (and Datamuse for English); the words found appear in the same row (swipe sideways), ✕ returns to the usual suggestions. A chosen word is remembered and suggested offline afterwards.','“🔊 Say” speaks the phrase and shows it in the “Said” window (with “👁 Show to the other person” and ✉️ messages to loved ones). “⌫ Word” deletes the last word, 🗑 everything; “↶ Undo” brings it back.','The “ABC” layout (alphabetical, large keys) or “QWERTY” is switched on the keyboard panel; there are also “Smaller / Larger”, “123” (digits and signs) and “📱 Phone keyboard”, if it is easier to type with the phone’s own keyboard and its suggestions.','The typed text is kept on the phone and survives an update or restart of the app; it is cleared after “Say”. Each language has its own.']],
@@ -5706,6 +5716,7 @@ function tySugFill(d){
     g.setAttribute('aria-label',u('wOnline'));d.append(g);
   }
   d.classList.toggle('empty',!ws.length&&!on&&!fm);
+  d.querySelectorAll('.tyw').forEach(e=>fitLbl(e,12));   // длинное слово — буквами помельче, а не «…»
 }
 // Кнопки над клавиатурой: «⌫ Слово», 🗑, «⭐ Сохранить», «↶ Вернуть», «Мои фразы», «⋯» (раскладка и т. п.)
 function tyActFill(r){
@@ -5767,7 +5778,49 @@ function tyFit(){
   const avail=m.clientHeight-pad-other-bot-4*rows-4;
   const kh=Math.max(lo,Math.min(hi,Math.floor(avail/rows)));
   kb.style.setProperty('--kh',kh+'px');
+  // буквы: заново — только если изменился размер клавиш, а не после каждого нажатия
+  const sig=m.clientWidth+'|'+kh;if(kb._k!==sig){kb._k=sig;kbLetters(kb,g?'.letters .lt':'.rows .lt')}
 }
+/* v20: размер букв (общее правило приложений — DESIGN.md): ~0,6 высоты клавиши, но буква целиком внутри рамки. Меряется готовая буква
+   на экране, поэтому масштаб шрифта Android учтён. Размер общий; если широкие (Ж, Ш, Щ) не входят в узкую клавишу — уменьшаются только они. */
+function kbLetters(box,sel){
+  const B=box?[...box.querySelectorAll(sel)].filter(b=>b.clientWidth>0):[];if(!B.length)return;
+  B.forEach(b=>b.style.fontSize='100px');
+  const M=B.map(b=>{const r=document.createRange();r.selectNodeContents(b.firstChild||b);const q=r.getBoundingClientRect();return {b,w:q.width/100,h:q.height/100,W:b.clientWidth-2,H:b.clientHeight}});
+  const one=M.map(m=>m.W/m.w).sort((a,b)=>a-b),q=one[Math.floor(one.length*.2)],zoom=M[0].h/1.17;
+  const H=M[0].H,f=Math.min(Math.max(H*.6,Math.min(H*.8,18))/Math.max(1,zoom),q,one[0]*1.2);   // самая широкая буква мельче остальных не больше чем в 1,2 раза
+  M.forEach(m=>m.b.style.fontSize=Math.max(9,Math.floor(Math.min(f,m.W/m.w)*2)/2)+'px');
+}
+/* v20: заголовок окна — слово не рвётся: при нехватке места буквы мельче (не меньше 13), только потом перенос по слогам */
+function fitWord(e){
+  if(!e.clientWidth)return;
+  const m=e.textContent.match(/^([^\p{L}]+)(.*)$/u);if(m&&!e.querySelector('.e')){e.textContent='';e.append(h('span','e',m[1]),m[2])}
+  e.style.cssText='hyphens:manual;overflow-wrap:normal;white-space:'+(/\S\s+\S/.test(e.lastChild.textContent.trim())?'normal':'nowrap');
+  let f=parseFloat(getComputedStyle(e).fontSize);const over=()=>e.scrollWidth>e.clientWidth+1;
+  while(over()&&f>13)e.style.fontSize=(f-=.5)+'px';
+  if(over())e.style.hyphens=e.style.overflowWrap=e.style.whiteSpace='';
+}
+/* v20: подписи крупных кнопок и нижней панели — слово целиком и при крупном шрифте Android: буквы мельче (не меньше min), перенос — в крайнем случае */
+function fitLbl(e,min,maxH){
+  e.style.cssText='';if(!e.clientWidth)return;
+  e.style.hyphens='manual';e.style.overflowWrap='normal';
+  let f=parseFloat(getComputedStyle(e).fontSize);const over=()=>e.scrollWidth>e.clientWidth||(maxH&&e.scrollHeight>maxH);
+  for(let i=0;i<60&&over()&&f>min;i++)e.style.fontSize=(f=Math.max(min,f-.5))+'px';
+  if(!(e.scrollWidth>e.clientWidth))return;
+  e.style.hyphens='';                                        // «По-мощь»: перенос по слогам
+  for(let i=0;i<4&&e.scrollWidth>e.clientWidth;i++)e.style.fontSize=(f-=.5)+'px';   // слово без переноса — ещё чуть мельче
+  if(e.scrollWidth>e.clientWidth)e.style.overflowWrap='';
+}
+function fitBtns(){
+  ['#typeBtn','#abcBtn'].forEach(q=>{const l=$(q+' .lbl');if(l)fitLbl(l,11,50)});
+  document.querySelectorAll('.mvh span:not(.ic)').forEach(e=>fitLbl(e,11));
+  document.querySelectorAll('#bar button span:not(.i)').forEach(e=>fitLbl(e,innerWidth<260?10:11));
+}
+const fitHeads=()=>document.querySelectorAll('.helphead h2').forEach(fitWord);
+// окно построено до показа: подбираем, когда у строки заголовка появится или изменится ширина
+const headRO=typeof ResizeObserver==='function'?new ResizeObserver(l=>l.forEach(x=>{const e=x.target,w=e.clientWidth;if(w&&e._w!==w){e._w=w;const q=e.querySelector('h2');if(q)fitWord(q)}})):null;
+const headWatch=e=>{if(headRO)headRO.observe(e);return e};
+
 function tyPanelFit(){
   const m=$('#main'),p=$('.tyfl,.tymy');if(!m||!p)return;
   p.style.height='';
@@ -5808,6 +5861,7 @@ function renderType(keep){
   else if(!settings.tySys)w.append(tyKeyboard());
   m.append(w);
   tyRefresh();
+  fitLbl(sb.lastChild,14);
   tyFit();
   tyPanelFit();
   m.scrollTop=st;
@@ -6006,7 +6060,7 @@ function renderPb(){
   });
   w.append(bd);
   w.append(h('p','note pbhint',uh('pb_hint')));
-  m.append(w);m.scrollTop=st;
+  m.append(w);kbLetters(bd,'.pbl');m.scrollTop=st;
   // таблица/список прокручиваются внутри себя: фраза, вопрос и ✔/✖ остаются на экране
   const mr=m.getBoundingClientRect(),pad=parseFloat(getComputedStyle(m).paddingBottom)||0,avail=Math.floor(mr.bottom-pad-bd.getBoundingClientRect().top+m.scrollTop-4);
   bd.style.maxHeight=Math.max(64,avail)+'px';
@@ -6157,7 +6211,7 @@ function mvHomeRow(m){
   const r=h('div','mvhome');
   const mk=(ic,k,fn)=>{const b=h('button','mvh',null,fn);b.append(h('span','ic',ic),h('span',null,u(k)));return b};
   r.append(mk('✋','hm_yn',()=>ynOpen('yn')),mk('📃','hm_my',()=>tyOpen(true)),mk('🪪','hm_card',cardOpen));
-  m.append(r);
+  m.append(r);r.querySelectorAll('span:not(.ic)').forEach(e=>fitLbl(e,11));
 }
 
 /* ======================= Назад, переходы ======================= */
@@ -6860,6 +6914,7 @@ function applyI18n(){
   fill('#setTheme',[['dark',uh('th_dark')],['light',uh('th_light')]],settings.theme);
   fill('#setExtProv',[['off',uh('ext_off')],['anthropic',uh('ext_anthropic')],['openai',uh('ext_openai')]],settings.ext.prov);
   fill('#setSize',[['s',uh('sz_s')],['m',uh('sz_m')],['l',uh('sz_l')],['xl',uh('sz_xl')]],settings.size);
+  fill('#setText',['m','l','xl'].map(k=>[k,uh('tx_'+k)]),settings.txt);
   fill('#setGuard',[['0',uh('gd_0')],['400',uh('gd_400')],['800',uh('gd_800')],['1500',uh('gd_1500')]],String(settings.guard));
   fill('#setHand',[['right',uh('hd_right')],['left',uh('hd_left')]],settings.hand);
   fill('#setMsg',[['off',uh('msg_off')],['wa','WhatsApp'],['sms','SMS'],['share',uh('msg_sharel')]].filter(x=>x[0]!=='share'||navigator.share),settings.msg);
@@ -6868,8 +6923,11 @@ function applyI18n(){
   fill('#setRecent',[['0','0 — '+uh('sm_off')],['2','2'],['4','4'],['6','6']],String(settings.recentN));
   showLvNote();
   aboutRender();
-  drawSettHeads();
+  drawSettHeads();fitHeads();fitBtns();
 }
+headWatch($('#sett .helphead'));
+if(typeof ResizeObserver==='function'){const o=new ResizeObserver(fitBtns);['#typeBtn','#abcBtn','#bar'].forEach(q=>o.observe($(q)))}
+new MutationObserver(()=>ov.querySelectorAll('.ans').forEach(e=>fitLbl(e,14))).observe(ov,{childList:true,subtree:true});
 
 /* ---------- Запуск приложения ---------- */
 document.documentElement.lang=lang;

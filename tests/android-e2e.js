@@ -42,7 +42,11 @@ const adb = c => execSync('adb shell ' + c).toString();
     await step('theme follows system: night ' + m, "[document.documentElement.dataset.theme,matchMedia('(prefers-color-scheme: dark)').matches]", v => v[0] === want) }
   await step('open settings', "(()=>{$('#settingsBtn').click();return document.querySelector('#sett').style.display==='block'})()", v => v === true); adb('input keyevent 4'); await sleep(1500);
   await step('Back closes settings, app stays', "[document.querySelector('#sett').style.display==='block',document.visibilityState]", v => v[0] === false && v[1] === 'visible');
-  adb('input keyevent 4'); await sleep(2500);
+  // після зміни теми система перемальовує й робочий стіл, тож згортання буває повільним: чекаємо до 20 с і пишемо, скільки тривало
+  const top = () => { try { return String(require('child_process').execSync('adb shell dumpsys activity activities | grep -m1 -iE "topResumedActivity|ResumedActivity"')).trim().slice(0, 140) } catch (e) { return '?' } };
+  await step('trace back', "(()=>{window.__hid=0;const b=NATIVE.back;window.__bk=[];NATIVE.back=(...a)=>{const r=b(...a);__bk.push([Date.now(),r]);return r};document.addEventListener('visibilitychange',()=>{if(document.hidden)__hid=Date.now()});return true})()", v => v === true);
+  adb('input keyevent 4');
+  for (let i = 0; i < 8; i++) { await sleep(2500); const h = await step('trace ' + (i + 1) * 2.5 + 's ' + top(), "[document.visibilityState,__bk.map(x=>x[1]).join(),__hid&&__bk[0]?__hid-__bk[0][0]:0]"); if (top().indexOf('bispalov') < 0 && i) break }
   await step('Back on home minimizes', `document.visibilityState`, v => v === 'hidden');
   log('DONE fails=' + fails); process.exit(fails ? 1 : 0);
 })().catch(e => { log(' FAIL FATAL', e.message); process.exit(1) });

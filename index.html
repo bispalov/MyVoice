@@ -843,7 +843,7 @@ body.pbmode #quick{display:none}
 <div id="diary" class="modal"></div>
 
 <script>
-const APP_VERSION = 22;   // держите в соответствии с V = 'govorim-v70' в sw.js
+const APP_VERSION = 23;   // держите в соответствии с V = 'govorim-v70' в sw.js
 // Логин автора на GitHub: ссылки «Автор» и «Исходный код» в ⚙️ → «ℹ️ О приложении» (работают и в копиях на других сайтах).
 // Если оставить пустым, логин берётся из адреса <логин>.github.io.
 const APP_AUTHOR_GH = 'bispalov';
@@ -3038,10 +3038,15 @@ function drawSettHeads(){
     b.append(h('span','arr',o?'▼':'▶'),tt);b.setAttribute('aria-expanded',o?'true':'false');
   });
 }
+// Начало раскрытого раздела — к верху окна: раздел выше закрылся, и содержимое сдвинулось. far — только если заголовка раздела не видно (при открытии окна)
+function settTop(far){
+  const b=$('#sett .sg.open');if(!b)return;
+  const y=b.getBoundingClientRect().top-settModal.getBoundingClientRect().top;
+  if(!far||y>settModal.clientHeight-90)settModal.scrollTop+=y-8;
+}
 function settSet(g){settOpen=g;drawSettHeads()}
 document.querySelectorAll('#sett .sgh').forEach(b=>b.addEventListener('click',()=>{
-  const g=b.parentNode.dataset.g;settSet(settOpen===g?'':g);
-  requestAnimationFrame(()=>{try{b.scrollIntoView({block:'nearest'})}catch(_){}});
+  const g=b.parentNode.dataset.g;settSet(settOpen===g?'':g);settTop();
 }));
 settModal.addEventListener('change',drawSettHeads);
 $('#tourReset').addEventListener('click',()=>{try{localStorage.removeItem('mv.tour.seen')}catch(_){}const n=$('#tourResetNote');n.textContent=uh('s_tour_done');n.hidden=false});
@@ -6455,7 +6460,7 @@ function mvSettSave(){
   settings.card={name:v('#setCardName'),main:v('#setCardMain'),dx:v('#setCardDx'),meds:v('#setCardMeds'),allergy:v('#setCardAllergy'),notes:v('#setCardNotes'),sos:$('#setCardSos').checked,theme:$('#setCardTheme').value==='app'?'app':'light'};
 }
 const _openSett=$('#settingsBtn').onclick;
-$('#settingsBtn').onclick=()=>{_openSett();mvSettLoad();if(typeOn)settSet('type');else drawSettHeads()};
+$('#settingsBtn').onclick=()=>{_openSett();mvSettLoad();if(typeOn)settSet('type');else drawSettHeads();settTop(true)};
 const _closeSett=$('#closeSettBtn').onclick;
 $('#closeSettBtn').onclick=()=>{mvSettSave();_closeSett();drawQuick();scanApply()};
 $('#setSelMode').addEventListener('change',selSync);

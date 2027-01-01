@@ -9,7 +9,7 @@
   // ---- налаштування застосунку ----
   const CFG = {
     name: 'MyVoice', repo: 'MyVoice',
-    lang: () => { const s = JSON.parse(localStorage.getItem('mv.settings') || '{}'); return s.uiLang && s.uiLang !== 'auto' ? s.uiLang : localStorage.getItem('mv.lang') },
+    lang: () => uiL(),   // мова меню з index.html: у сховищі її може не бути (мову взято з телефона)
     back: () => appBack(),
     tvQuiet: true,   // режим безперервного слухання окремо не названо — про запасний спосіб не повідомляємо
   };

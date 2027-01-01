@@ -3,7 +3,7 @@
 Перевіряє міст: розпізнавання (паузи, повторні запуски, помилки), голос, файли, «Назад», оновлення — і те,
 що без Capacitor (сайт і PWA) нічого не змінюється. Node і Android не потрібні.
 Запуск: python3 tests/test_native.py        (Playwright + Chromium, як для інших тестів)"""
-import functools, http.server, json, os, sys, threading
+import re, functools, http.server, json, os, sys, threading
 from playwright.sync_api import sync_playwright
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -61,8 +61,8 @@ def ck(n, ok, x=''):
 REL = {'tag_name': 'v51', 'body': 'Нове: перевірка', 'assets': [{'name': NAME + '.apk', 'size': 5 << 20, 'browser_download_url': 'bad'},
        {'name': NAME + '-v51.apk', 'size': 5 << 20, 'browser_download_url': 'https://github.com/bispalov/x/releases/download/v51/a.apk'}]}
 
-def page(b, errs, native=True, ls=None, path='index.html'):
-    c = b.new_context(viewport={'width': 360, 'height': 640}, service_workers='block', user_agent=UA)
+def page(b, errs, native=True, ls=None, path='index.html', loc=None):
+    c = b.new_context(locale=loc, viewport={'width': 360, 'height': 640}, service_workers='block', user_agent=UA)
     def route(r):
         u = r.request.url
         if u.startswith(BASE): r.continue_()
@@ -70,7 +70,7 @@ def page(b, errs, native=True, ls=None, path='index.html'):
         else: r.abort()
     c.route('**/*', route); pg = c.new_page(); pg.set_default_timeout(8000)
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    d = dict(LS); d.update(ls or {})
+    d = dict(LS); d.update(ls or {}); d = {k: v for k, v in d.items() if v is not None}
     pg.add_init_script('if(!sessionStorage.__i){' + ''.join(f'localStorage.setItem({json.dumps(k)},{json.dumps(v)});' for k, v in d.items()) + 'sessionStorage.__i=1}' + (STUB if native else '') + REC)
     pg.goto(BASE + path); pg.wait_for_timeout(700)
     return pg
@@ -211,6 +211,10 @@ with sync_playwright() as p:
     ck('без помилок JavaScript (APK)', not errs, errs[:3])
 
     # --- сайт / PWA: усе як було ---
+    # мову взято з телефона, у сховищі її ще немає: «Оновлення» — тією ж мовою, що й меню
+    q = page(b, errs, ls={'mv.lang': None}, loc='ru-RU'); q.evaluate("if(!settIsOpen())settOpen();SETT.show('upd')"); q.wait_for_timeout(200); x = q.inner_text('#sett')
+    ck('мова телефона: «Обновление» російською', q.evaluate("localStorage.getItem('mv.lang')===null") and 'Обновлени' in x and 'Проверить' in x and not re.search('[іїє]', x), x[:300])
+    q.evaluate("settings.uiLang='en';SETT.draw(true)"); ck('мова меню окремо: англійською', 'Check' in q.inner_text('#updCheck'), q.inner_text('#sett')[:200]); q.context.close()
     e2 = []; w = page(b, e2, native=False, path='web.html')
     ck('сайт: немає NATIVE і підмін', w.evaluate("!window.NATIVE&&!document.querySelector('.apkbox')&&!('_open' in ((window.webkitSpeechRecognition||function(){}).prototype||{}))"))
     ck('сайт: native.js без Capacitor нічого не змінює', page(b, e2, native=False).evaluate("!window.NATIVE&&/; wv\\)/.test(navigator.userAgent)"))

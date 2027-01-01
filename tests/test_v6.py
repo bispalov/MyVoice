@@ -39,7 +39,7 @@ with sync_playwright() as p:
             pg.evaluate('cardOpen()')
             r = pg.evaluate(LUM)
             tag = f'{theme} card={ct or "default"}'
-            check(f'background {tag}', (r['bg'] > 0.8) if want_light else (r['bg'] < 0.1), r)
+            check(f'background {tag}', (r['bg'] < 0.1) if not want_light else (0.5 < r['bg'] < 0.78) if ct == 'app' else (r['bg'] > 0.8), r)   # v24: цвета приложения — песочный фон, показ другим — белый
             check(f'main text contrast {tag}', r['main'] >= 7, r)
             check(f'value contrast {tag}', r['val'] >= 7, r)
             check(f'header contrast {tag}', r['head'] >= 3, r)

@@ -28,13 +28,13 @@
 }
 
 [data-theme="light"] {
-  --ink: #14202B;
-  --bg: #EEF2F5;
-  --card-bg: #FFFFFF;
+  --ink: #0B0F13;
+  --bg: #D1CBBD;
+  --card-bg: #E5E0D4;
   --navy: #16384F;
   --accent: #2563EB;
-  --border: #CBD5E1;
-  --hi:#B07A00;--hit:#7A5200;--ok:#0E6B3A;--no:#9B1C13;--mute:#4B5866;
+  --border: #746D5E;
+  --hi:#7E5300;--hit:#4A3000;--ok:#06401F;--no:#6E0D05;--mute:#2E3439;
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -452,7 +452,7 @@ html,body{overscroll-behavior-y:none}
 /* Карточка «как тема приложения» (настройка): цвета темы, контраст сохраняется */
 #card.app{background:var(--bg);color:var(--ink)}
 #card.app .cdh{color:#F2655F}
-[data-theme="light"] #card.app .cdh{color:#B3261E}
+[data-theme="light"] #card.app .cdh{color:var(--no)}
 #card.app .cdl,#card.app .cdnote{color:var(--ink);opacity:.75}
 #card.app .cdf{border-top-color:var(--border)}
 #ov .cardbtn{flex:0 0 auto;width:100%;min-height:64px;font-size:calc(clamp(18px,5.4vw,22px)*var(--ts,1))}
@@ -661,6 +661,8 @@ body.pbmode #quick{display:none}
 [data-theme="dark"] .showbox .hl{background:#4A3B00;color:#FFE27A;box-shadow:inset 0 -4px 0 #F2B705}
 [data-theme="dark"] .hbuild .ctl .newest,[data-theme="dark"] .hbuild .sum .newest,[data-theme="dark"] .chip.pick:not(.online),[data-theme="dark"] .wd.armed{background:#1D4ED8;color:#fff}
 [data-theme="dark"] .scb{background:var(--card-bg);border:4px solid var(--c)}   /* шкала боли: цвет в рамке, цифра всегда читается */
+[data-theme="light"] .scb{background:color-mix(in srgb,var(--c) 76%,#000)}   /* шкала боли: белая цифра читается и на жёлто-зелёном */
+[data-theme="light"] .lnk{color:#123C9C}   /* песочный фон: ссылка темнее */
 </style>
 </head>
 <body>
@@ -843,7 +845,7 @@ body.pbmode #quick{display:none}
 <div id="diary" class="modal"></div>
 
 <script>
-const APP_VERSION = 23;   // держите в соответствии с V = 'govorim-v70' в sw.js
+const APP_VERSION = 24;   // держите в соответствии с V = 'govorim-v70' в sw.js
 // Логин автора на GitHub: ссылки «Автор» и «Исходный код» в ⚙️ → «ℹ️ О приложении» (работают и в копиях на других сайтах).
 // Если оставить пустым, логин берётся из адреса <логин>.github.io.
 const APP_AUTHOR_GH = 'bispalov';

@@ -3,6 +3,7 @@
 «Запуск с последнего экрана» включён по умолчанию, настройки сохраняются сразу. Запуск как test_v1.py."""
 import json, sys
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -71,9 +72,9 @@ with sync_playwright() as p:
     # 3. Запуск с последнего экрана: по умолчанию включён, выбор человека сохраняется
     c, pg, errs = page(b)
     check('resume default on', pg.evaluate('settings.resume') is True)
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=home] .sgh')
+    pg.click('#settingsBtn'); sopen(pg, 'home')
     check('resume checkbox on', pg.is_checked('#setResume'))
-    pg.click('#closeSettBtn')
+    sclose(pg)
     pg.click('#main .tile >> nth=0'); pg.wait_for_timeout(100)
     d = pg.evaluate('path.length'); reload(pg)
     check('tile section restored', d > 0 and pg.evaluate('path.length') == d)
@@ -89,24 +90,23 @@ with sync_playwright() as p:
 
     # 4. Настройки сохраняются сразу
     c, pg, errs = page(b)
-    pg.on('dialog', lambda d: d.accept())
     pg.click('#settingsBtn')
-    pg.click('#sett .sg[data-g=type] .sgh')
-    pg.uncheck('#setQuickBar'); pg.wait_for_timeout(100)
+    sopen(pg, 'type')
+    setv(pg, 'setQuickBar', False); pg.wait_for_timeout(100)
     check('checkbox saved at once', S(pg).get('quickBar') is False)
     check('settings still open', pg.evaluate("$('#sett').style.display") == 'block')
     check('quick strip hidden at once', pg.evaluate("$('#quick').hidden"))
-    check('group still open', pg.evaluate("document.querySelector('#sett .sg.open').dataset.g") == 'type')
+    check('group still open', pg.evaluate('SETT.page') == 'type')
     pg.evaluate("$('#sett').scrollTop=150"); st0 = pg.evaluate("$('#sett').scrollTop")
-    pg.select_option('#setKbLayout', 'qw'); pg.wait_for_timeout(100)
+    setv(pg, 'setKbLayout', 'qw'); pg.wait_for_timeout(100)
     check('select saved', S(pg).get('kbLayout') == 'qw')
     check('scroll kept', pg.evaluate("$('#sett').scrollTop") == st0, (st0, pg.evaluate("$('#sett').scrollTop")))
-    pg.click('#sett .sg[data-g=main] .sgh')
-    pg.select_option('#setSeg', 'L4'); pg.wait_for_timeout(150)
+    sopen(pg, 'sp')
+    setv(pg, 'setSeg', 'L4'); pg.wait_for_timeout(150)
     check('level saved and tree reloaded', S(pg).get('level') == 'L4' and pg.evaluate('settings.level') == 'L4')
-    pg.select_option('#setProfile', 'speak'); pg.wait_for_timeout(150)
+    setv(pg, 'setProfile', 'speak'); pg.click('#stYes'); pg.wait_for_timeout(150)
     check('profile applied and saved', S(pg).get('profile') == 'speak' and S(pg).get('level') == 'L5' and S(pg).get('start') == 'type')
-    pg.click('#sett .sg[data-g=card] .sgh')
+    sopen(pg, 'card')
     pg.fill('#setCardName', 'Олена'); pg.locator('#setCardName').blur(); pg.wait_for_timeout(100)
     check('text field saved on change', S(pg).get('card', {}).get('name') == 'Олена')
     pg.fill('#setCardDx', 'Афазія')
@@ -116,18 +116,16 @@ with sync_playwright() as p:
     pg.evaluate("Object.defineProperty(document,'hidden',{value:false,configurable:true})")
     # касание заголовка другой группы сразу после правки поля срабатывает с первого раза
     pg.fill('#setCardNotes', 'Не чує правим вухом')
-    pg.evaluate("document.querySelector('#sett .sg[data-g=touch] .sgh').scrollIntoView({block:'center'})")
-    r = pg.locator('#sett .sg[data-g=touch] .sgh').bounding_box()
+    r = pg.locator('#sett .x').bounding_box()
     pg.mouse.click(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.wait_for_timeout(100)
-    check('header tap right after field edit', pg.evaluate('settOpen') == 'touch', pg.evaluate('settOpen'))
+    check('«Закрити» right after field edit: back to the list', pg.evaluate('SETT.page') == '' and pg.evaluate('settIsOpen()'))
     check('field saved by that tap', S(pg).get('card', {}).get('notes') == 'Не чує правим вухом')
-    pg.select_option('#setSelMode', 'dwell'); pg.wait_for_timeout(100)
-    check('selMode saved, dwell visible', S(pg).get('selMode') == 'dwell' and pg.is_visible('#setDwell'))
-    pg.select_option('#setSelMode', 'tap'); pg.wait_for_timeout(100)
-    pg.click('#sett .sg[data-g=main] .sgh')
-    pg.select_option('#setLang', 'ru'); pg.wait_for_timeout(150)
+    setv(pg, 'setSelMode', 'dwell'); pg.wait_for_timeout(100)
+    check('selMode saved, dwell visible', S(pg).get('selMode') == 'dwell' and pg.locator('#setDwell').count() == 1)
+    setv(pg, 'setSelMode', 'tap'); pg.wait_for_timeout(100)
+    setv(pg, 'setLang', 'ru'); pg.wait_for_timeout(150)
     check('lang change saved, values kept', pg.evaluate("localStorage.getItem('mv.lang')") == 'ru' and S(pg).get('card', {}).get('name') == 'Олена')
-    pg.click('#closeSettBtn')
+    sclose(pg)
     check('close still works', pg.evaluate("$('#sett').style.display") != 'block')
     pg.click('#settingsBtn'); pg.evaluate('appBack()')
     check('back closes settings', pg.evaluate("$('#sett').style.display") != 'block')

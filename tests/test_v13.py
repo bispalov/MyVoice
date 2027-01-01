@@ -3,6 +3,7 @@
 Щелчок считается подменой AudioContext.prototype.createOscillator / createGain. Запуск как test_v1.py."""
 import json, sys
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -40,26 +41,24 @@ with sync_playwright() as p:
     # настройка: 3 варианта, образец, сохранение
     pg.evaluate("closeOv&&closeOv()") if pg.evaluate("typeof closeOv==='function'") else None
     pg.evaluate("$('#ov').style.display='none'")
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=touch] .sgh')
-    check('select visible', pg.is_visible('#setTapSound'))
+    pg.click('#settingsBtn'); sopen(pg, 'guard')
+    check('choice visible', pg.is_visible('#setTapSound + div'))
     opts = pg.evaluate("[...$('#setTapSound').options].map(o=>o.value+':'+o.text)")
     check('three options uk', opts == ['0:вимкнено', '1:тихий', '2:гучний'], opts)
     check('select after vibration', pg.evaluate("$('#setVib').closest('label').compareDocumentPosition($('#setTapSound'))&Node.DOCUMENT_POSITION_FOLLOWING") > 0)
-    check('note text', 'низьке' in pg.inner_text('#tapSoundNote'))
+    check('note text', 'низьке' in pg.inner_text('#sett'))
     n0 = osc(pg)
-    pg.click('#sett .sg[data-g=main] .sgh'); pg.click('#sett .sg[data-g=touch] .sgh')
+    sopen(pg, 'sp'); sopen(pg, 'guard')
     check('settings buttons do not click', osc(pg) == n0)
-    pg.select_option('#setTapSound', '2'); pg.wait_for_timeout(150)
+    setv(pg, 'setTapSound', '2'); pg.wait_for_timeout(150)
     check('sample on choose', osc(pg) == n0 + 1, osc(pg))
     check('sample loud gain', pg.evaluate('window.__g.slice(-1)[0]') == 0.55, pg.evaluate('window.__g'))
     check('saved immediately', json.loads(pg.evaluate("localStorage.getItem('mv.settings')")).get('tapSound') == 2)
-    pg.select_option('#setTapSound', '0'); pg.wait_for_timeout(100)
+    setv(pg, 'setTapSound', '0'); pg.wait_for_timeout(100)
     check('no sample for off', osc(pg) == n0 + 1)
-    pg.select_option('#setTapSound', '1'); pg.wait_for_timeout(100)
+    setv(pg, 'setTapSound', '1'); pg.wait_for_timeout(100)
     check('sample quiet', osc(pg) == n0 + 2 and pg.evaluate('window.__g.slice(-1)[0]') == 0.18)
-    pg.click('#sett .sg[data-g=main] .sgh')
-    check('summary shows sound', '🔊' in pg.inner_text('#sett .sg[data-g=touch] .sgh'), pg.inner_text('#sett .sg[data-g=touch] .sgh'))
-    pg.click('#closeSettBtn')
+    sclose(pg)
     pg.reload(); pg.wait_for_timeout(350)
     check('persists after reload', pg.evaluate('settings.tapSound') == 1)
     check('no errors settings', not errs, errs)
@@ -120,19 +119,18 @@ with sync_playwright() as p:
 
     # справка и тексты на трёх языках, вёрстка группы
     c, pg, errs = page(b, BASE_ST)
-    for l, t in [('uk', 'Звук під час'), ('ru', 'Звук при нажатии'), ('en', 'Sound on button')]:
-        check(f'label {l}', pg.evaluate(f"U.{l}.s_tapsound").startswith(t))
+    for l, t in [('uk', 'Звук натискання'), ('ru', 'Звук нажатия'), ('en', 'Tap sound')]:
+        check(f'label {l}', pg.evaluate(f"ST.{l}.tap").startswith(t))
         check(f'help {l}', '🔊' in pg.evaluate(f"JSON.stringify(U.{l}.helpDoc.s)"))
     c.close()
     for (w, hg) in [(360, 640), (313, 556), (277, 492), (240, 427)]:
         for l in ['uk', 'ru', 'en']:
             c, pg, errs = page(b, dict(BASE_ST, theme='dark'), l, w, hg)
-            pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=touch] .sgh')
-            pg.evaluate("$('#setTapSound').scrollIntoView({block:'center'})")
-            ok = pg.evaluate("""(()=>{const m=$('#sett').getBoundingClientRect();return ['#setTapSound','#tapSoundNote'].every(s=>{const r=$(s).getBoundingClientRect();return r.left>=m.left-1&&r.right<=m.right+1&&r.height>0})
-              &&$('#setTapSound').scrollWidth<=$('#setTapSound').clientWidth+30})()""")
+            pg.click('#settingsBtn'); sopen(pg, 'guard')
+            pg.evaluate("$('#sett').scrollTop=1e5")
+            ok = pg.evaluate("""(()=>{const m=$('#sett').getBoundingClientRect();return ['#setTapSound + div','#sett .st-n:last-child'].every(s=>{const r=$(s).getBoundingClientRect();return r.left>=m.left-1&&r.right<=m.right+1&&r.height>0})})()""")
             check(f'layout {l} {w}', ok)
-            check(f'dark select {l} {w}', pg.evaluate("getComputedStyle($('#setTapSound')).backgroundColor")!='rgb(255, 255, 255)')
+            check(f'dark select {l} {w}', pg.evaluate("getComputedStyle($('#setTapSound + div button')).backgroundColor")!='rgb(255, 255, 255)')
             check(f'no hscroll {l} {w}', pg.evaluate("$('#sett').scrollWidth<=$('#sett').clientWidth+1"))
             check(f'no errors {l} {w}', not errs, errs)
             c.close()

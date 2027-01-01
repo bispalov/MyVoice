@@ -3,6 +3,7 @@
 «👁 По буквам с помощником». Запуск как test_v1.py."""
 import json, sys
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -39,10 +40,9 @@ with sync_playwright() as p:
         pg.evaluate('abcOpen()')
         check(f'abcOpen -> Type {lang}', pg.locator('#tyBox').count() == 1)
         pg.click('#settingsBtn')
-        check(f'abc settings group hidden {lang}', pg.evaluate("document.querySelector('#sett .sg[data-g=abc]').hidden"))
-        if pg.evaluate("settOpen") != 'type': pg.click('#sett .sg[data-g=type] .sgh')
+        check(f'opened from Type: its page {lang}', pg.evaluate('SETT.page') == 'type')
         check(f'tyFirst setting {lang}', pg.is_visible('#setTyFirst') and pg.is_checked('#setTyFirst'))
-        pg.click('#closeSettBtn')
+        sclose(pg)
         txt = pg.evaluate(f"JSON.stringify(U.{lang}.helpDoc.s)")
         bad = [w for w in {'uk': ['«Абетка»', '«Абетку»', 'екрані «Абетка»'], 'ru': ['«Азбука»', '«Азбуку»', 'экране «Азбука»'], 'en': ['the ABC screen', 'ABC button', 'through 🎤 and ABC']}[lang] if w in txt.replace('немає', '').replace('нет', '') and not ('Окремого екрана «Абетка»' in txt and w == '«Абетка»') and not ('Отдельного экрана «Азбука»' in txt and w == '«Азбука»')]
         check(f'help no old ABC screen {lang}', not bad, bad)

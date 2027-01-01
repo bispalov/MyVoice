@@ -6,6 +6,7 @@
 Подменяются speechSynthesis (записываются произнесённые фразы) и window.open; service worker отключён."""
 import json, sys
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -203,11 +204,10 @@ with sync_playwright() as p:
     check('help closed', pg.evaluate("ov.style.display") != 'flex')
     # настройки: группа карточки
     pg.click('#settingsBtn')
-    check('card group', pg.locator('#sett .sg[data-g=card]').count() == 1)
-    check('card summary filled', 'заповнена' in pg.inner_text('#sett .sg[data-g=card] .sgh'))
-    pg.click('#sett .sg[data-g=card] .sgh')
+    pg.click('#sett [data-g=kin]'); check('card row with the name', pg.evaluate('settings.card.name') in pg.inner_text('#sett [data-p=card]'))
+    sopen(pg, 'card')
     pg.fill('#setCardAllergy', 'пеніцилін')
-    pg.click('#closeSettBtn')
+    sclose(pg)
     check('card saved', pg.evaluate("JSON.parse(localStorage.getItem('mv.settings')).card.allergy") == 'пеніцилін')
     # ярлык ?open=card
     pg.goto(URL + '?open=card'); pg.wait_for_timeout(300)
@@ -252,9 +252,9 @@ with sync_playwright() as p:
     sb = pg.locator('#settingsBtn').bounding_box()
     pg.mouse.move(sb['x'] + 20, sb['y'] + 20); pg.mouse.down(); pg.wait_for_timeout(1000); pg.mouse.up()
     check('settings open by dwell', pg.evaluate("$('#sett').style.display") == 'block')
-    pg.click('#sett .sg[data-g=touch] .sgh')
-    check('dwell select shown', pg.is_visible('#setDwell') and not pg.is_visible('#setScanKeys'))
-    pg.click('#closeSettBtn')
+    pg.click('#sett [data-g=ctl]'); pg.click('#sett [data-p=touch]')
+    check('dwell select shown', pg.locator('#setDwell').count() == 1 and not pg.locator('#setScanKeys').count())
+    sclose(pg)
     check('no errors dwell', not errs, errs)
     c.close()
 
@@ -277,10 +277,10 @@ with sync_playwright() as p:
     pg.evaluate("$('#settingsBtn').click()"); pg.wait_for_timeout(100)
     pg.wait_for_timeout(1100)
     check('scan paused in settings', pg.locator('.scanrow,.scanhi').count() == 0)
-    pg.click('#sett .sg[data-g=touch] .sgh')
-    check('scan options visible', pg.is_visible('#setScanKeys') and pg.is_visible('#setScanMs'))
-    pg.select_option('#setScanKeys', '2')
-    pg.click('#closeSettBtn'); pg.wait_for_timeout(300)
+    sopen(pg, 'touch')
+    check('scan options visible', pg.locator('#setScanKeys').count() == 1 and pg.locator('#setScanMs').count() == 1)
+    setv(pg, 'setScanKeys', '2')
+    sclose(pg); pg.wait_for_timeout(300)
     # две кнопки: Пробел — дальше, Enter — выбрать
     r0 = pg.evaluate("[...document.querySelectorAll('.scanrow')].map(e=>e.id||e.className).join()")
     pg.wait_for_timeout(1300)
@@ -326,14 +326,14 @@ with sync_playwright() as p:
         check(f'help type ctx {lang}', pg.locator('#help details.hi[open]').count() == 10, pg.locator('#help details.hi[open]').count())
         pg.click('#help .helphead button')
         pg.click('#settingsBtn')
-        check(f'settings opens type group {lang}', pg.evaluate("document.querySelector('#sett .sg.open').dataset.g") == 'type')
-        groups = pg.evaluate("[...document.querySelectorAll('#sett .sg')].map(x=>x.dataset.g)")
-        check(f'groups {lang}', groups == ['main', 'sos', 'card', 'voice', 'home', 'type', 'touch', 'mic', 'abc', 'net', 'data', 'about'], groups)
-        sums = pg.evaluate("[...document.querySelectorAll('#sett .sg:not(.open) .sgs')].map(x=>x.textContent)")
+        check(f'settings opens type group {lang}', pg.evaluate('SETT.page') == 'type')
+        pg.evaluate('SETT.back()'); groups = pg.evaluate("[...document.querySelectorAll('#sett .st-gr')].map(x=>x.dataset.g)")
+        check(f'groups {lang}', groups == ['who', 'ph', 'kin', 'vo', 'ctl', 'scr', 'app'], groups)
+        sums = pg.evaluate("[...document.querySelectorAll('#sett .st-gr .s')].map(x=>x.textContent)")
         check(f'summaries {lang}', all(sums), sums)
-        about = pg.inner_text('#aboutBox') if pg.is_visible('#aboutBox') else pg.evaluate("$('#aboutBox').textContent")
-        check(f'about link {lang}', pg.evaluate("[...document.querySelectorAll('#aboutBox a')].some(a=>a.href.endsWith('/MyVoice'))"))
-        pg.click('#closeSettBtn')
+        sopen(pg, 'about')
+        check(f'about link {lang}', pg.evaluate("[...document.querySelectorAll('#sett a')].some(a=>a.href.endsWith('/MyVoice'))"))
+        sclose(pg)
         check(f'no errors help {lang}', not errs, errs)
         c.close()
 
@@ -376,14 +376,13 @@ with sync_playwright() as p:
     # ---------- 10. Резервная копия: своё имя, копия Govorim принимается ----------
     c, pg, errs = new_page(b)
     with pg.expect_download() as d:
-        pg.evaluate("$('#backupBtn').click()")
+        pg.evaluate('backupSave()')
     data = json.loads(open(d.value.path(), encoding='utf8').read())
     check('backup app', data['app'] == 'myvoice' and d.value.suggested_filename.startswith('myvoice-backup-'))
     check('backup keys mv.', all(k.startswith('mv.') for k in data['data']), list(data['data'])[:5])
     gv = {'app': 'govorim', 'version': 70, 'data': {'aac.settings': json.dumps({'level': 'L3', 'gender': 'm'}), 'aac.lang': 'ru'}}
     open('/tmp/gv_backup.json', 'w').write(json.dumps(gv))
-    pg.on('dialog', lambda dl: dl.accept())
-    pg.set_input_files('#restoreFile', '/tmp/gv_backup.json'); pg.wait_for_timeout(800)
+    pg.evaluate('backupPick()'); pg.set_input_files('#restoreFile', '/tmp/gv_backup.json'); pg.click('#stYes'); pg.wait_for_timeout(800)
     check('govorim backup restored', pg.evaluate("JSON.parse(localStorage.getItem('mv.settings')).level") == 'L3' and pg.evaluate("localStorage.getItem('mv.lang')") == 'ru')
     check('no aac keys', pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('aac.')).length") == 0)
     c.close()
@@ -430,13 +429,13 @@ with sync_playwright() as p:
             pg.screenshot(path=f'/tmp/shot_card_{w}_{lang}.png')
             pg.evaluate('cardClose()')
             pg.click('#settingsBtn')
-            for g in ['card', 'type', 'touch']:
-                pg.click(f'#sett .sg[data-g={g}] .sgh')
-                ok = pg.evaluate("[...document.querySelectorAll('#sett .sg.open .sgb > *')].filter(e=>e.offsetParent).every(e=>e.getBoundingClientRect().right<=innerWidth+1)")
+            for g in ['card', 'type', 'touch', 'guard', 'pb']:
+                sopen(pg, g)
+                ok = pg.evaluate("[...document.querySelectorAll('#sett *')].filter(e=>e.offsetParent).every(e=>e.getBoundingClientRect().right<=innerWidth+1)")
                 check(f'settings {g} fits {tag}', ok)
-            pg.select_option('#setSelMode', 'scan')
-            check(f'scan box shown {tag}', pg.is_visible('#scanBox') and not pg.is_visible('#dwellBox'))
-            pg.click('#closeSettBtn2') if pg.is_visible('#closeSettBtn2') else pg.click('#closeSettBtn')
+            setv(pg, 'setSelMode', 'scan')
+            check(f'scan box shown {tag}', pg.locator('#setScanMs').count() == 1 and not pg.locator('#setDwell').count())
+            pg.click('#sett .x'); pg.click('#stClose')
             pg.evaluate("settings.selMode='tap';scanApply()")
             check(f'no errors layout {tag}', not errs, errs)
             c.close()

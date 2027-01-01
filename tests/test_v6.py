@@ -3,6 +3,7 @@
 Запуск как test_v1.py."""
 import json, sys
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -53,15 +54,15 @@ with sync_playwright() as p:
     for lang, first in [('uk', 'Завжди світла'), ('ru', 'Всегда светлая'), ('en', 'Always light')]:
         c, pg, errs = page(b, {'profile': 'words', 'theme': 'dark'}, lang)
         check(f'default light {lang}', pg.evaluate('settings.card.theme') == 'light')
-        pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=card] .sgh')
+        pg.click('#settingsBtn'); sopen(pg, 'card')
         opts = pg.eval_on_selector_all('#setCardTheme option', 'e=>e.map(x=>x.value+":"+x.textContent)')
         check(f'two options {lang}', [o.split(':')[0] for o in opts] == ['light', 'app'] and opts[0].split(':', 1)[1].startswith(first), opts)
         check(f'selected light {lang}', pg.input_value('#setCardTheme') == 'light')
-        pg.select_option('#setCardTheme', 'app'); pg.wait_for_timeout(100)
+        setv(pg, 'setCardTheme', 'app'); pg.wait_for_timeout(100)
         check(f'saved at once {lang}', json.loads(pg.evaluate("localStorage.getItem('mv.settings')"))['card']['theme'] == 'app')
         pg.click('#cardShowBtn')
         check(f'card from settings follows theme {lang}', pg.evaluate("document.querySelector('#card').classList.contains('app')"))
-        pg.evaluate('cardClose()'); pg.click('#closeSettBtn')
+        pg.evaluate('cardClose()'); sclose(pg)
         pg.reload(); pg.wait_for_timeout(300)
         check(f'kept after reload {lang}', pg.evaluate('settings.card.theme') == 'app')
         n = pg.evaluate("HELP_KEYS.length")
@@ -72,7 +73,7 @@ with sync_playwright() as p:
         c.close()
     # вёрстка группы при 277 px
     c, pg, errs = page(b, {'profile': 'words'}, 'ru', 277, 492)
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=card] .sgh')
+    pg.click('#settingsBtn'); sopen(pg, 'card')
     check('select fits 277', pg.evaluate("(()=>{const r=$('#setCardTheme').getBoundingClientRect();return r.right<=innerWidth+1})()"))
     check('summary fits 277', pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
     c.close()

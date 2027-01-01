@@ -4,6 +4,7 @@
 Сам жест Chrome «потянуть вниз» в headless Chromium не воспроизводится — проверяются стили и то, что прокрутка и нажатия работают."""
 import sys
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -41,7 +42,7 @@ with sync_playwright() as p:
         check(f'#quick contain x {w}', OB(pg, '#quick') == 'auto/contain', OB(pg, '#quick'))
         pg.click('#settingsBtn')
         check(f'.modal contain {w}', OB(pg, '#sett') == 'contain/contain')
-        pg.click('#closeSettBtn')
+        sclose(pg)
         pg.click('#typeBtn')
         check(f'.tybox contain {w}', OB(pg, '.tybox') == 'contain/contain')
         pg.click('#tyMyBtn')
@@ -50,9 +51,9 @@ with sync_playwright() as p:
         check(f'.ynbody contain {w}', OB(pg, '.ynbody') == 'contain/contain')
         pg.evaluate("ynClose();cardOpen()")
         check(f'.cdscroll contain {w}', OB(pg, '.cdscroll') == 'contain/contain')
-        pg.evaluate("cardClose();setupOpen()")
-        check(f'.suscroll contain {w}', OB(pg, '.suscroll') == 'contain/contain')
-        pg.evaluate("setupClose()")
+        pg.evaluate("cardClose();SETT.wiz()"); pg.wait_for_timeout(80)
+        check(f'#setup contain {w}', OB(pg, '#setup') == 'contain/contain', OB(pg, '#setup'))
+        pg.click('#stWizX'); pg.wait_for_timeout(80)
         # все элементы с собственной прокруткой на экранах — с contain
         # v8: списки внутри #main (слова на букву, «Мои фразы», таблица «По буквам») передают прокрутку экрану — это нужно, иначе жест «застревает»;
         # горизонтальные полосы (#quick, уточнение буквой) — contain только по горизонтали
@@ -71,10 +72,10 @@ with sync_playwright() as p:
     check('main scrolls', pg.evaluate("$('#main').scrollTop") > 0)
     pg.mouse.wheel(0, -2000); pg.wait_for_timeout(200)
     check('main back to top', pg.evaluate("$('#main').scrollTop") == 0 and pg.evaluate("document.scrollingElement.scrollTop") == 0)
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=card] .sgh')
+    pg.click('#settingsBtn'); sopen(pg, 'card')
     pg.mouse.move(180, 300); pg.mouse.wheel(0, 500); pg.wait_for_timeout(200)
     check('settings scroll', pg.evaluate("$('#sett').scrollTop") > 0)
-    pg.click('#closeSettBtn')
+    sclose(pg)
     pg.click('#helpBtn'); pg.click('#help .hexp')
     pg.mouse.move(180, 300); pg.mouse.wheel(0, 800); pg.wait_for_timeout(200)
     check('help scroll', pg.evaluate("$('#help').scrollTop") > 0)

@@ -3,6 +3,7 @@
 Запуск как test_v1.py. Требуется pdftotext (poppler) — для проверки, что лист помещается на одну страницу A4."""
 import json, sys, os, subprocess, tempfile
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -158,12 +159,12 @@ with sync_playwright() as p:
         c.close()
     # кнопки в настройках
     c, pg, errs = page(b, {'profile': 'words', 'card': CARD}, 'uk')
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=card] .sgh')
+    pg.click('#settingsBtn'); sopen(pg, 'card')
     check('settings card print button', pg.is_visible('#cardPrintBtn') and '🖨' in pg.inner_text('#cardPrintBtn'))
     pg.fill('#setCardName', 'Нове імʼя'); pg.click('#cardPrintBtn'); pg.wait_for_timeout(150)
     check('settings card print uses form values', 'Нове імʼя' in pg.evaluate('window.__prHtml'))
     pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
-    pg.click('#sett .sg[data-g=type] .sgh')
+    sopen(pg, 'pb')
     check('settings board print button', pg.is_visible('#pbPrintBtn') and '🖨' in pg.inner_text('#pbPrintBtn'))
     pg.click('#pbPrintBtn'); pg.wait_for_timeout(150)
     check('settings board print', pg.evaluate("window.__pr") == 2 and 'prtab' in pg.evaluate('window.__prHtml'))

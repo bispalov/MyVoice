@@ -3,6 +3,7 @@
 поля номера телефона оформлены как поле имени, кнопки экрана «Помощь» тёмные в тёмной теме. Запуск как test_v1.py."""
 import sys, json
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -43,11 +44,13 @@ with sync_playwright() as p:
     pg.evaluate("$('#bar button[data-k=help]').click()");pg.wait_for_timeout(100);A('help-red');pg.evaluate("sos&&0");pg.evaluate("appBack()");pg.wait_for_timeout(100)
     pg.evaluate("$('#bar button[data-k=pain]').click()");pg.wait_for_timeout(100);A('pain');pg.click('#home')
     pg.click('#settingsBtn')
-    for g in pg.evaluate("[...document.querySelectorAll('#sett .sg')].filter(x=>!x.hidden).map(x=>x.dataset.g)"):
-        pg.click(f'#sett .sg[data-g={g}] .sgh');pg.wait_for_timeout(50);A('sett-'+g)
-    pg.click('#closeSettBtn');pg.click('#helpBtn');pg.click('#help .hexp');A('help');pg.click('#help .helphead button')
+    for g in pg.evaluate("Object.keys(SB).filter(p=>p!=='taps').concat('','view','about')"):
+        sopen(pg, g);A('sett-'+g)
+    sclose(pg);pg.click('#helpBtn');pg.click('#help .hexp');A('help');pg.click('#help .helphead button')
     pg.click('#gear');pg.wait_for_timeout(200);A('editor');pg.evaluate("document.querySelectorAll('#ed button')[3]&&document.querySelectorAll('#ed .tile,#ed button.et')[0]&&document.querySelectorAll('#ed .tile,#ed button.et')[0].click()");pg.wait_for_timeout(100);A('editor2')
-    pg.evaluate("$('#ed').style.display='none'");pg.evaluate("setupOpen()");A('setup1');pg.evaluate("setupDraw(2)");A('setup2');pg.evaluate("setupClose()")
+    pg.evaluate("$('#ed').style.display='none'");pg.evaluate("SETT.wiz()")
+    for i in range(1,5):A('setup%d'%i);pg.click('#suNext')
+    A('setup5');pg.click('#suNext')
     pg.evaluate("tourStart&&tourStart('home')") if pg.evaluate("typeof tourStart==='function'") else None
     check('dark theme: no text on light background', not res, res[:10])
     check('no errors audit', not errs, errs)
@@ -58,10 +61,10 @@ with sync_playwright() as p:
         c = b.new_context(viewport={'width': 360, 'height': 640}, service_workers='block'); pg = c.new_page(); pg.set_default_timeout(5000)
         pg.add_init_script(INIT.replace("theme:'dark'", "theme:'" + th + "'"))
         pg.goto(URL); pg.wait_for_timeout(400)
-        pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=sos] .sgh')
+        pg.click('#settingsBtn'); sopen(pg, 'sos')
         st = pg.evaluate("['#setSosN0','#setSosT0','#setSosN1','#setSosT1'].map(s=>{const c=getComputedStyle(document.querySelector(s));return [c.fontSize,c.backgroundColor,c.color,c.borderTopColor,document.querySelector(s).offsetHeight].join('|')})")
         check(f'phone field like name field {th}', len(set(st)) == 1, st)
-        pg.click('#closeSettBtn')
+        sclose(pg)
         pg.evaluate("$('#bar button[data-k=help]').click()"); pg.wait_for_timeout(200)
         bgs = pg.evaluate("[...document.querySelectorAll('#ov.red .call,#ov.red .send')].map(e=>getComputedStyle(e).backgroundColor)")
         check(f'help buttons present {th}', len(bgs) == 4, bgs)

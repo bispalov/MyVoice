@@ -3,6 +3,7 @@
 «✕ Закрыть» в строке заголовка, узкие экраны; удержание, задержка и сканирование с новой шапкой. Запуск как test_v1.py."""
 import json, sys
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -33,7 +34,7 @@ with sync_playwright() as p:
     check('home: logo, 🎤 ✏️ ⚙️ ❓, below «Писать» and «По буквам»', pg.evaluate(HEAD) == 'home,micBtn,gear,settingsBtn,helpBtn,typeBtn,abcBtn' and pg.is_visible('#home .logo') and not pg.is_visible('#ttl'), pg.evaluate(HEAD))
     pg.evaluate("say('Привет',true)"); check('phrase window over home: 🏠 is back', pg.is_visible('#home .ic'))
     pg.click('#home'); check('…and closes it', pg.evaluate("ov.style.display") == 'none' and pg.is_visible('#home .logo'))
-    pg.evaluate("path=[tree.find(n=>n.c&&n.c.length)];render()")
+    pg.evaluate("path=[tree.find(n=>n.c&&n.c.length)];render()"); pg.wait_for_timeout(150)   # шапка подгоняется после отрисовки
     check('inside: one row 🏠 ⌨️ 👁 🎤 ⚙️ ❓', pg.evaluate(HEAD) == 'home,typeBtn,abcBtn,micBtn,settingsBtn,helpBtn' and pg.evaluate(ROWS) == 1, pg.evaluate(HEAD))
     check('section name at the top of the page', pg.inner_text('.crumb') == pg.evaluate("$('#ttl').textContent"))
     for q in ('#typeBtn', '#abcBtn', '#micBtn'):
@@ -41,12 +42,11 @@ with sync_playwright() as p:
     pg.click('#home')
     # размер текста
     check('text size: normal by default', pg.evaluate("settings.txt") == 'm' and pg.evaluate(FS + "('body')") == 20)
-    pg.click('#settingsBtn'); pg.evaluate("settSet('home')"); pg.select_option('#setText', 'xl'); pg.wait_for_timeout(120)
+    sopen(pg, 'view'); pg.click('#stTxt [data-v=xl]'); pg.wait_for_timeout(120)
     check('+30 %: applied at once and saved', abs(pg.evaluate(FS + "('body')") - 26) < .1 and pg.evaluate("JSON.parse(localStorage.getItem('mv.settings')).txt") == 'xl')
-    pg.evaluate("settSet('main')"); check('shown in the group summary', 'Аа Очень крупный' in pg.inner_text('#sett .sg[data-g="home"]'))
-    x = pg.locator('#sett .helphead button').bounding_box(); t = pg.locator('#sett .helphead h2').bounding_box()
-    check('«✕ Закрыть» on the right, same row', pg.inner_text('#sett .helphead button') == '✕ Закрыть' and x['x'] >= t['x'] + t['width'] and x['y'] < t['y'] + t['height'])
-    pg.click('#sett .helphead button'); pg.reload(); pg.wait_for_timeout(250)
+    x = pg.locator('#sett .x').bounding_box(); t = pg.locator('#sett h2').bounding_box()
+    check('«✕ Закрыть» on the right, same row', pg.inner_text('#sett .x') == '✕ Закрыть' and x['x'] >= t['x'] + t['width'] and x['y'] < t['y'] + t['height'])
+    sclose(pg); pg.reload(); pg.wait_for_timeout(250)
     check('survives a restart', abs(pg.evaluate(FS + "('body')") - 26) < .1); pg.context.close()
     pg = page(b, txt='bad'); check('broken saved value → normal', pg.evaluate("settings.txt") == 'm'); pg.context.close()
     # буквы целиком в рамке; «Размер текста» на них не действует

@@ -3,6 +3,7 @@
 онлайн-поиск слова на экране «Писать». Запуск как test_v1.py. Интернет подменяется (page.route)."""
 import json, sys
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -60,12 +61,12 @@ with sync_playwright() as p:
     # 2. Настройка: четыре варианта, «Маленький» сохраняется после перезапуска
     for lang, lab in [('uk', 'Маленький'), ('ru', 'Маленький'), ('en', 'Small')]:
         c, pg, errs = page(b, {'profile': 'words'}, lang)
-        pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=home] .sgh')
+        pg.click('#settingsBtn'); sopen(pg, 'home')
         opts = pg.eval_on_selector_all('#setSize option', 'e=>e.map(x=>x.value+":"+x.textContent)')
         check(f'4 sizes {lang}', [o.split(':')[0] for o in opts] == ['s', 'm', 'l', 'xl'] and opts[0].split(':', 1)[1].startswith(lab), opts)
-        pg.select_option('#setSize', 's'); pg.wait_for_timeout(100)
+        setv(pg, 'setSize', 's'); pg.wait_for_timeout(100)
         check(f'applied at once {lang}', pg.evaluate("document.documentElement.dataset.size") == 's')
-        pg.click('#closeSettBtn'); pg.reload(); pg.wait_for_timeout(350)
+        sclose(pg); pg.reload(); pg.wait_for_timeout(350)
         check(f'small kept after reload {lang}', pg.evaluate("settings.size") == 's' and pg.evaluate(COLS) == 4)
         c.close()
 

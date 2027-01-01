@@ -9,10 +9,9 @@ def check(n, c, x=''):
     global OK, FAIL
     if c: OK += 1; print('PASS', n)
     else: FAIL += 1; print('FAIL', n, x)
-BOX, HEAD, STICKY = '#sett', '.sgh', ''
-POS = """([bx,g,hd,st])=>{const s=document.querySelector(bx),x=s.querySelector('.sg[data-g="'+g+'"]'),r=x.getBoundingClientRect(),sr=s.getBoundingClientRect(),
- t=st?s.querySelector(st).getBoundingClientRect().bottom:sr.top;return {y:Math.round(r.top-t),h:x.querySelector(hd).getBoundingClientRect().bottom<=sr.bottom,open:x.classList.contains('open'),
- end:s.scrollTop+s.clientHeight>=s.scrollHeight-2,all:r.top>=t-1&&r.bottom<=sr.bottom+1}}"""
+# раскрытая группа: заголовок виден под шапкой и не уехал за её край
+POS = """i=>{const s=document.querySelector('#sett'),g=s.querySelectorAll('.st-gr')[i],r=g.getBoundingClientRect(),sr=s.getBoundingClientRect(),t=s.querySelector('.st-h').getBoundingClientRect().bottom;
+ return {y:Math.round(r.top-t),in:r.top>=t-1&&r.bottom<=sr.bottom,open:g.getAttribute('aria-expanded')==='true'}}"""
 with sync_playwright() as p:
     b = p.chromium.launch()
     def page(w, h, ts='1'):
@@ -24,20 +23,18 @@ with sync_playwright() as p:
     for w, h, ts, anchor in ((360, 640, '1', True), (360, 640, '1', False), (240, 480, '1', False), (360, 640, '1.4', True)):
         c, pg = page(w, h, ts); tag = f'{w}x{h} text {ts}{"" if anchor else " no anchoring"}'
         if not anchor: pg.add_style_tag(content='*{overflow-anchor:none!important}')
-        pg.evaluate("$('#settingsBtn').click();settSet('main')"); pg.wait_for_timeout(250)
-        gs = pg.evaluate("b=>[...document.querySelectorAll(b+' .sg')].filter(x=>x.offsetParent).map(x=>x.dataset.g)", BOX); bad = []
-        for g in gs[1:] + gs[-2::-1]:
-            pg.locator(f'{BOX} .sg[data-g="{g}"] {HEAD}').click(); pg.wait_for_timeout(120)
-            r = pg.evaluate(POS, [BOX, g, HEAD, STICKY])
-            if not (r['open'] and (0 <= r['y'] <= 16 or (r['end'] and r['all']))): bad.append((g, r))
-        check(f'{tag}: section starts at the top ({len(gs)} sections, down and up)', len(gs) > 5 and not bad, bad)
-        g = gs[-2]; pg.locator(f'{BOX} .sg[data-g="{gs[0]}"] {HEAD}').click(); pg.wait_for_timeout(100)
-        check(f'{tag}: closing keeps the heading in view', pg.evaluate(POS, [BOX, gs[0], HEAD, STICKY])['h'] and not pg.evaluate(POS, [BOX, gs[0], HEAD, STICKY])['open']); c.close()
+        pg.evaluate("settOpen()"); pg.wait_for_timeout(250); n = pg.locator('#sett .st-gr').count(); bad = []
+        gs = [i for i in range(n) if pg.locator('#sett .st-gr').nth(i).get_attribute('aria-expanded')]   # группа из одного пункта открывает сразу его страницу
+        for i in gs[1:] + gs[-2::-1]:
+            pg.locator('#sett .st-gr').nth(i).click(); pg.wait_for_timeout(120); r = pg.evaluate(POS, i)
+            if not (r['open'] and r['in']): bad.append((i, r))
+        check(f'{tag}: heading of an opened group stays in view ({len(gs)} groups, down and up)', len(gs) > 3 and not bad, bad)
+        pg.locator('#sett .st-gr').nth(gs[0]).click(); pg.wait_for_timeout(100); r = pg.evaluate(POS, gs[0])
+        check(f'{tag}: closing keeps the heading in view', r['in'] and not r['open'], r); c.close()
     for w, h in ((360, 640), (240, 400)):
         c, pg = page(w, h)
-        for js, g in [("typeOn=true;$('#settingsBtn').onclick();typeOn=false", 'type')]:
-            pg.evaluate(js); pg.wait_for_timeout(200); r = pg.evaluate(POS, [BOX, g, HEAD, STICKY])
-            check(f'{w}x{h}: opened from a mode, heading of {g} in view', r['open'] and r['h'] and r['y'] >= -1, r)
+        pg.evaluate("typeOn=true;$('#settingsBtn').onclick();typeOn=false"); pg.wait_for_timeout(200)
+        check(f'{w}x{h}: opened from «Писати» — its page, from the top', pg.evaluate("SETT.page==='type'&&document.querySelector('#sett').scrollTop===0"))
         c.close()
     b.close()
 check('no js errors', not errs, errs[:3])

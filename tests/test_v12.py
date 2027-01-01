@@ -3,6 +3,7 @@
 прямо из приложения (без окна печати). Запуск как test_v1.py. Нужны pdfinfo и pdftoppm (poppler)."""
 import json, sys, os, subprocess, tempfile
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -72,13 +73,13 @@ with sync_playwright() as p:
     c.close()
     # кнопки в настройках; карточка — со значениями формы
     c, pg, errs = page(b, ST, 'uk')
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=card] .sgh')
+    pg.click('#settingsBtn'); sopen(pg, 'card')
     check('settings card pdf button', pg.is_visible('#cardPdfBtn') and '💾' in pg.inner_text('#cardPdfBtn'))
     pg.fill('#setCardName', 'Нове імʼя')
     pg.evaluate("window.__fill=0;const o=pdfText;pdfText=function(x,t,...a){if(String(t).includes('Нове імʼя'))window.__fill++;return o(x,t,...a)};0")
     name, f = save(pg, '#cardPdfBtn', 'card_sett.pdf')
     check('settings card pdf uses form values', pg.evaluate('window.__fill') >= 1)
-    pg.click('#sett .sg[data-g=type] .sgh')
+    sopen(pg, 'pb')
     check('settings board pdf button', pg.is_visible('#pbPdfBtn') and '💾' in pg.inner_text('#pbPdfBtn'))
     name, f = save(pg, '#pbPdfBtn', 'pb_sett.pdf'); check('settings board pdf', name == 'MyVoice-letters-uk.pdf' and info(f)[0] == '1')
     check('no errors settings', not errs, errs)

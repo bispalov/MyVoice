@@ -3,6 +3,7 @@
 Запуск как test_v1.py: сервер в корне сайта, затем python3 MyVoice/tests/test_v2.py"""
 import json, sys
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -31,23 +32,23 @@ with sync_playwright() as p:
 
     # 1. Первый запуск: вопрос «для кого», три варианта, язык
     c, pg, errs = page(b, extra="if(!localStorage.getItem('mv.lang'))localStorage.setItem('mv.lang','uk');")
-    check('setup shown', pg.locator('#setup .suopt').count() == 3)
-    check('setup title uk', 'Для кого' in pg.inner_text('#setup h2'))
+    check('setup shown, step 1: language', pg.locator('#setup #suLang').count() == 1)
     check('no tour over setup', pg.locator('#tourBox').count() == 0)
-    pg.click('#setup .sul:text-is("Русский")')
-    check('setup title ru', pg.inner_text('#setup h2') == 'Для кого настраиваем приложение?' and pg.evaluate('lang') == 'ru')
-    pg.click('#setup .sul:text-is("Українська")')
-    # назад на первом шаге не закрывает
+    pg.click('#suLang [data-v=ru]')
+    check('language ru at once', pg.evaluate('lang') == 'ru' and 'Первая настройка' in pg.inner_text('#setup h2 >> nth=0'), pg.inner_text('#setup h2 >> nth=0'))
+    pg.click('#suLang [data-v=uk]')
+    # назад на першому кроці нічого не губить
     pg.evaluate('appBack()')
     check('back keeps setup', pg.locator('#setup').count() == 1)
-    # «Не может говорить, но думает и пишет»
-    pg.click('#setup .suopt >> nth=0')
-    check('hands step', pg.locator('#setup .suopt').count() == 4 and 'руки' in pg.inner_text('#setup h2'))
+    pg.click('#suNext'); pg.click('#suNext')
+    check('for whom: three choices, none chosen', pg.locator('#suPf [data-v]').count() == 3 and 'Для кого' in pg.inner_text('#setup') and pg.locator('#suPf [aria-pressed=true],#suPf .on').count() == 0)
+    pg.click('#suPf [data-v=speak]'); pg.click('#suNext')
+    check('hands step', pg.locator('#suSel [data-v]').count() == 4 and 'руки' in pg.inner_text('#setup'))
     st = S(pg)
     check('speak profile applied', st.get('profile') == 'speak' and st.get('start') == 'type' and st.get('level') == 'L5' and st.get('quick') is True, st)
     pg.evaluate('appBack()')
-    check('back to step 1', pg.locator('#setup .suopt').count() == 3)
-    pg.click('#setup .suopt >> nth=0'); pg.click('#setup .suopt >> nth=0')   # торкання
+    check('back to the previous step', pg.locator('#suPf').count() == 1)
+    pg.click('#suNext'); pg.click('#suSel [data-v=tap]'); pg.click('#suNext'); pg.click('#suNext'); pg.wait_for_timeout(150)
     check('setup closed', pg.locator('#setup').count() == 0)
     check('opens Type', pg.locator('#tyBox').count() == 1)
     check('selMode tap', S(pg).get('selMode') == 'tap')
@@ -61,8 +62,7 @@ with sync_playwright() as p:
 
     # 2. «Нужны простые картинки» + сканирование
     c, pg, errs = page(b, extra="if(!localStorage.getItem('mv.lang'))localStorage.setItem('mv.lang','ru');")
-    pg.click('#setup .suopt >> nth=2')
-    pg.click('#setup .suopt >> nth=3')
+    wizard(pg, 'pics', 'scan')
     st = S(pg)
     check('pics profile', st.get('profile') == 'pics' and st.get('level') == 'L1' and st.get('quickBar') is False and st.get('size') == 'l', st)
     check('home tiles', pg.locator('.mvhome').count() == 1 and pg.evaluate("document.querySelector('#quick').hidden"))
@@ -74,8 +74,8 @@ with sync_playwright() as p:
 
     # 3. «Трудно подбирать слова» + задержка
     c, pg, errs = page(b, extra="if(!localStorage.getItem('mv.lang'))localStorage.setItem('mv.lang','en');")
-    check('setup en', pg.inner_text('#setup h2') == 'Who are we setting the app up for?')
-    pg.click('#setup .suopt >> nth=1'); pg.click('#setup .suopt >> nth=2')
+    check('setup en', 'First set-up' in pg.inner_text('#setup'))
+    wizard(pg, 'words', 'dwell')
     st = S(pg)
     check('words profile', st.get('profile') == 'words' and st.get('level') == 'L2' and st.get('start') == 'tiles' and st.get('selMode') == 'dwell', st)
     check('dwell on', pg.evaluate("document.body.classList.contains('dwell')"))
@@ -90,21 +90,18 @@ with sync_playwright() as p:
     # 5. Настройки: назначение, смена с подстановкой значений, сложность плиток
     for lang, lvl5, lab in [('uk', 'Повні фрази (до 5 частин)', 'Складність плиток'), ('ru', 'Полные фразы (до 5 частей)', 'Сложность плиток'), ('en', 'Full phrases (up to 5 parts)', 'Tile complexity')]:
         c, pg, errs = page(b, extra=f"if(!localStorage.getItem('mv.settings'))localStorage.setItem('mv.settings',JSON.stringify({{profile:'words'}}));localStorage.setItem('mv.lang','{lang}');")
-        pg.on('dialog', lambda d: d.accept())
-        pg.click('#settingsBtn')
-        check(f'profile select {lang}', pg.locator('#setProfile option').count() == 3 and pg.input_value('#setProfile') == 'words')
-        check(f'level label {lang}', pg.inner_text('label[data-i=s_level]') == lab)
-        check(f'level names {lang}', lvl5 in pg.eval_on_selector_all('#setSeg option', 'e=>e.map(x=>x.textContent)'))
-        check(f'pf note {lang}', len(pg.inner_text('#pfNote')) > 40)
-        pg.select_option('#setProfile', 'speak')
-        check(f'form filled {lang}', pg.input_value('#setSeg') == 'L5' and pg.input_value('#setStart') == 'type' and pg.is_checked('#setQuick'))
-        pg.click('#closeSettBtn')
+        sopen(pg, 'sp'); check(f'level label {lang}', pg.inner_text('#sett h2') == lab)
+        check(f'level names {lang}', lvl5 in pg.inner_text('#setSeg'))
+        sopen(pg, 'who'); check(f'profile choice {lang}', pg.locator('#setProfile [data-v]').count() == 3)
+        check(f'pf note {lang}', len(pg.inner_text('#sett .st-n >> nth=-1')) > 40)
+        setv(pg, 'setProfile', 'speak'); pg.click('#stYes'); pg.wait_for_timeout(80)
+        check(f'values applied {lang}', pg.evaluate('[settings.level,settings.start,settings.quick].join()') == 'L5,type,true')
+        sclose(pg)
         st = S(pg)
         check(f'saved {lang}', st.get('profile') == 'speak' and st.get('level') == 'L5' and st.get('start') == 'type', st)
         c.close()
     c, pg, errs = page(b, extra="if(!localStorage.getItem('mv.settings'))localStorage.setItem('mv.settings',JSON.stringify({profile:'words'}));localStorage.setItem('mv.lang','uk');")
-    pg.on('dialog', lambda d: d.dismiss())
-    pg.click('#settingsBtn'); pg.select_option('#setProfile', 'pics'); pg.click('#closeSettBtn')
+    setv(pg, 'setProfile', 'pics'); pg.click('#stNo'); pg.wait_for_timeout(80); sclose(pg)
     st = S(pg)
     check('dismiss keeps values', st.get('profile') == 'pics' and st.get('level') == 'L2', st)
     # справка: пункт о назначении, «Сложность плиток»
@@ -126,10 +123,8 @@ with sync_playwright() as p:
             fit = "[...document.querySelectorAll('#setup button')].every(e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+2})"
             check(f'step1 fits {tag}', pg.evaluate(fit) and pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
             pg.screenshot(path=f'/tmp/setup1_{w}_{lang}.png')
-            pg.click('#setup .suopt >> nth=0')
-            check(f'step2 fits {tag}', pg.evaluate(fit))
-            back = pg.evaluate("(()=>{const r=document.querySelector('#setup .subk').getBoundingClientRect();return r.bottom<=innerHeight+1})()")
-            check(f'back visible {tag}', back)
+            for i in range(2, 6):
+                pg.click('#suNext'); pg.wait_for_timeout(40); check(f'step{i} fits {tag}', pg.evaluate(fit))
             pg.screenshot(path=f'/tmp/setup2_{w}_{lang}.png')
             check(f'no errors {tag}', not errs, errs)
             c.close()

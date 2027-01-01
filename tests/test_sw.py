@@ -42,7 +42,7 @@ with sync_playwright() as p:
         if pg.evaluate("!navigator.serviceWorker.controller"): pg.reload(); ready(pg)
     k = keys(pg)
     check('three caches', any(x.startswith('govorim-') for x in k) and any(x.startswith('speech-rehab-') for x in k) and VCUR+':/MyVoice/' in k, k)
-    check('myvoice cache content', pg.evaluate(f"caches.open('{VCUR}:/MyVoice/').then(c=>c.keys()).then(r=>r.map(x=>new URL(x.url).pathname))") == ['/MyVoice/', '/MyVoice/index.html', '/MyVoice/manifest.json', '/MyVoice/icon-192.png', '/MyVoice/icon-512.png'])
+    check('myvoice cache content', pg.evaluate(f"caches.open('{VCUR}:/MyVoice/').then(c=>c.keys()).then(r=>r.map(x=>new URL(x.url).pathname))") == ['/MyVoice/', '/MyVoice/index.html', '/MyVoice/sett.js', '/MyVoice/manifest.json', '/MyVoice/icon-192.png', '/MyVoice/icon-512.png'])
     check('scope', pg.evaluate("navigator.serviceWorker.getRegistration().then(r=>new URL(r.scope).pathname)") == '/MyVoice/')
     regs = pg.evaluate("navigator.serviceWorker.getRegistrations().then(r=>r.map(x=>new URL(x.scope).pathname).sort())")
     check('three registrations', regs == ['/Govorim/', '/MyVoice/', '/SpeechRehab/'], regs)

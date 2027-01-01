@@ -22,6 +22,7 @@ const adb = c => execSync('adb shell ' + c).toString();
   const step = async (name, code, ok, ms) => { try { const v = await ev(code, ms); const g = !ok || ok(v); if (!g) fails++; log(!ok ? ' INFO ' : g ? ' OK ' : ' FAIL ', name, JSON.stringify(v).slice(0, 420)); return v } catch (e) { fails++; log(' FAIL ', name, e.message.slice(0, 300)) } };
   await ev(`(()=>{const d=${JSON.stringify({"mv.lang": "uk", "mv.settings": "{\"profile\":\"words\",\"size\":\"xl\",\"tourOffer\":false}", "mv.tour.seen": "{\"home\":1,\"tiles\":1,\"hear\":1,\"show\":1,\"abc\":1,\"type\":1,\"pb\":1,\"path\":1,\"say\":1}"})};for(const k in d)localStorage.setItem(k,d[k]);setTimeout(()=>location.reload(),50);return 1})()`); await sleep(5000);
   await step('env', `({ver:typeof APP_VERSION!=='undefined'&&APP_VERSION,native:!!window.NATIVE,iab:!!document.querySelector('#iab'),text:document.body.innerText.length,ua:navigator.userAgent})`, v => v.native && !v.iab && v.text > 20);
+  await step('first set-up passes', `(async()=>{for(let i=0;i<9&&SETT.wizOn;i++){document.querySelector('#suNext').click();await new Promise(r=>setTimeout(r,250))}return SETT.wizOn})()`, v => v === false);
   await step('getInfo', `NATIVE.plugin.getInfo()`, v => v.versionCode > 0);
   await step('voices', `speechSynthesis.getVoices().slice(0,5).map(v=>v.name+'|'+v.lang)`);
   await step('files (fetch lex)', `fetch('lex/uk.txt').then(r=>r.text()).then(t=>t.length)`, v => v > 1000);
@@ -33,8 +34,8 @@ const adb = c => execSync('adb shell ' + c).toString();
   await step('speech abort', `new Promise(ok=>{const E=[],r=new webkitSpeechRecognition();r.continuous=true;for(const k of ['start','end','error'])r['on'+k]=e=>{E.push(k+(e.error?':'+e.error:''));if(k==='end')ok(E)};r.start();setTimeout(()=>r.abort(),1500);setTimeout(()=>ok(E.concat('NO END')),6000)})`, v => v[v.length - 1] === 'end');
   // «Слухати без зупинки»: справжній мікрофон і канал; за будь-якого результату слухання триває, а після зупинки мікрофон вимкнено
   await step('listen without stopping', `(async()=>{let n=0,ev=[];NATIVE.plugin.addListener('srLevel',()=>{n++});NATIVE.plugin.addListener('sr',e=>ev.push(e.type+(e.code||'')));hearTab='show';openHear();await new Promise(r=>setTimeout(r,400));contStart();await new Promise(r=>setTimeout(r,13000));const r={tv:NATIVE.tv,levels:n,ev:ev.slice(0,12).join(),on:!!cont,st:(document.querySelector('#showSt')||{}).textContent};contStop();const k=n;await new Promise(r=>setTimeout(r,1500));r.after=n-k;r.off=!cont&&!rec2;closeHear();return r})()`, v => v.tv && v.off && v.after <= 1 && (v.on || v.st), 30000);
-  await step('update check', `NATIVE.updCheck(true).then(()=>new Promise(r=>setTimeout(()=>r((document.querySelector('#apkMsg,#apkUpd')||{}).textContent||''),300)))`, null, 30000);
-  await step('update dialog closes', `(NATIVE.back(),document.querySelector('#apkUpd')===null)`, v => v);
+  await step('update page: check answers', `(async()=>{settOpen('upd');await NATIVE.upd.check(true);return (document.querySelector('#updMsg')||{}).textContent+'|'+!!document.querySelector('#updGo')})()`, v => v.length > 6, 30000);
+  await step('Back: page → list → closed', `[NATIVE.back(),!!document.querySelector('#sett .st-gr'),NATIVE.back(),settIsOpen()]`, v => v.join() === 'true,true,true,false');
 
   // тема «Як у системі»: нічний режим телефона вмикається й вимикається на ходу
   await step('theme: as in system', "(()=>{settings.theme='auto';applyTheme();return document.documentElement.dataset.theme})()", v => v === 'dark' || v === 'light');

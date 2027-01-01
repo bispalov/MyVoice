@@ -3,6 +3,7 @@
 прокрутка длинных экранов работает (колесо и настоящие касания через CDP). Запуск как test_v1.py."""
 import json, sys
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -44,9 +45,9 @@ with sync_playwright() as p:
         check(f'finger scroll home {w}', pg.evaluate("$('#main').scrollTop") > 50, pg.evaluate("$('#main').scrollTop"))
         check(f'no zoom after swipe {w}', abs(pg.evaluate("visualViewport.scale") - 1) < 0.01)
         # настройки и справка прокручиваются колесом
-        pg.click('#settingsBtn'); pg.mouse.move(w / 2, hg / 2); pg.mouse.wheel(0, 600); pg.wait_for_timeout(300)
+        sopen(pg, 'sp'); pg.mouse.move(w / 2, hg / 2); pg.mouse.wheel(0, 600); pg.wait_for_timeout(300)
         check(f'settings scroll {w}', pg.evaluate("$('#sett').scrollTop") > 0 or pg.evaluate("$('#sett .modal')&&$('#sett .modal').scrollTop>0"))
-        pg.click('#closeSettBtn')
+        sclose(pg)
         pg.click('#helpBtn'); pg.mouse.move(w / 2, hg / 2); pg.mouse.wheel(0, 600); pg.wait_for_timeout(300)
         check(f'help scroll {w}', pg.evaluate("$('#help').scrollTop") > 0)
         check(f'no errors {w}', not errs, errs)

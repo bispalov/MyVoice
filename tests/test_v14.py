@@ -4,6 +4,7 @@
 user agent + удаление/подмена SpeechRecognition, speechSynthesis, getVoices. Запуск как test_v1.py."""
 import json, sys
 from playwright.sync_api import sync_playwright
+from common import *
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/MyVoice/'
 URL = BASE + 'index.html'
@@ -42,7 +43,7 @@ with sync_playwright() as p:
     # Chrome, всё есть (голоса подменены — есть украинский)
     c, pg, errs = page(b, UA_CHROME, FAKE_SR + VOICES(['uk-UA', 'ru-RU', 'en-US']))
     check('chrome: no window', not has(pg))
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=about] .sgh')
+    pg.click('#settingsBtn'); sopen(pg, 'about')
     t = pg.inner_text('#abBrw'); check('about line chrome', 'розпізнавання мовлення ✔' in t and 'озвучення ✔' in t, t)
     check('no errors chrome', not errs, errs); c.close()
     # Chrome, список голосов пуст (ещё не загрузился) — окна нет
@@ -59,9 +60,9 @@ with sync_playwright() as p:
     pg.click('#brwOk'); check('ok closes', not has(pg))
     check('seen stored', pg.evaluate("localStorage.getItem('mv.brw.seen')") == 'sr')
     check('tour quiet again', pg.evaluate('tourQuiet()'))
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=about] .sgh')
+    pg.click('#settingsBtn'); sopen(pg, 'about')
     t = pg.inner_text('#abBrw'); check('about line firefox', 'розпізнавання мовлення ✖' in t and 'озвучення ✔' in t, t)
-    pg.click('#closeSettBtn')
+    sclose(pg)
     pg.reload(); pg.wait_for_timeout(2200)
     check('firefox: not shown second time', not has(pg))
     check('no errors firefox', not errs, errs); c.close()
@@ -77,7 +78,7 @@ with sync_playwright() as p:
     c, pg, errs = page(b, UA_SAM, FAKE_SR + VOICES(['uk-UA']))
     it = items(pg); check('samsung: limited item', len(it) == 1 and 'з обмеженнями' in it[0], it)
     check('samsung: chrome button', pg.locator('#brwChrome').count() == 1)
-    pg.click('#brwOk'); pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=about] .sgh')
+    pg.click('#brwOk'); pg.click('#settingsBtn'); sopen(pg, 'about')
     check('about line samsung', 'з обмеженнями' in pg.inner_text('#abBrw'))
     c.close()
     # нет голоса для языка — только пункт про голос, без кнопки Chrome
@@ -101,7 +102,7 @@ with sync_playwright() as p:
     pg.evaluate("cardOpen()"); pg.wait_for_timeout(100)
     pg.click('#card .row button >> nth=0')
     pg.evaluate("cardClose&&cardClose();pbOpen()"); pg.click('#pbYes'); pg.wait_for_timeout(100)
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=about] .sgh')
+    pg.click('#settingsBtn'); sopen(pg, 'about')
     t = pg.inner_text('#abBrw'); check('about no tts', 'озвучення ✖' in t, t)
     check('no tts: no errors', not errs, errs)
     c.close()
@@ -112,9 +113,9 @@ with sync_playwright() as p:
     c.close()
     # первый запуск: окно не перекрывает мастер, показывается после него
     c, pg, errs = page(b, UA_FF, NO_SR + VOICES(['uk-UA']), st={'theme': 'dark'})
-    check('setup shown', pg.evaluate("!!$('#setup')&&getComputedStyle($('#setup')).display!=='none'"))
+    check('setup shown', pg.evaluate("!!$('#setup')&&SETT.wizOn"))
     check('no window over setup', not has(pg))
-    pg.evaluate("settings.profile='words';settings.selMode='tap';setupDone()"); pg.wait_for_timeout(2000)
+    wizard(pg, 'words', 'tap'); pg.wait_for_timeout(2000)
     check('window after setup', has(pg))
     check('no errors setup', not errs, errs)
     c.close()

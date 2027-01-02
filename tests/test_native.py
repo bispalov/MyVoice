@@ -22,6 +22,7 @@ const P={
  keepAwake:async a=>{log.push(['keepAwake',a])},openUrl:async a=>{log.push(['openUrl',a])},print:async a=>{log.push(['print',a])},
  canInstall:async()=>({allowed:!window.__noInst}),openInstallSettings:async()=>{log.push(['openInstallSettings'])},
  downloadApk:async a=>{log.push(['downloadApk',a]);(L.progress||[]).forEach(f=>f({p:.5}));return{path:'x'}},install:async a=>{log.push(['install'])},
+ quickConf:async a=>{log.push(['quickConf',a])},quickOpen:async()=>{log.push(['quickOpen'])},widgetPin:async a=>{log.push(['widgetPin',a]);return{ok:false}},
  speak:async a=>{log.push(['speak',a]);if(window.__ttsHang)return new Promise(()=>{});(L.onRangeStart||[]).forEach(f=>f({start:0,end:3}))},
  stop:async()=>{log.push(['ttsStop'])},
  getSupportedVoices:async()=>({voices:[{voiceURI:'de',name:'d',lang:'de-DE'},{voiceURI:'uk-net',name:'Ukrainian',lang:'uk-UA',localService:false},{voiceURI:'uk-loc',name:'Ukrainian',lang:'uk-UA',localService:true},{voiceURI:'ru1',name:'Russian',lang:'ru-RU',localService:true},{voiceURI:'en1',name:'English',lang:'en-US',localService:true}]}),
@@ -82,6 +83,18 @@ with sync_playwright() as p:
     ck('NATIVE є, застосунок запустився', ev("!!window.NATIVE&&document.body.innerText.length>20"))
     ck('немає плашки «відкрито у вбудованому браузері»', ev("!document.querySelector('#iab')&&!/; wv\\)/.test(navigator.userAgent)"))
     ck('service worker в APK не реєструється', ev("navigator.serviceWorker.controller===null"))
+
+    # --- віджет «Слухати» ---
+    Q = "__calls.filter(x=>x[0]==='quickConf')"
+    ck('налаштування передано під час запуску; вголос — лише кнопкою', ev(Q + ".pop()[1]") == {'lang': 'uk', 'ui': 'uk', 'voice': '', 'theme': 'dark', 'rate': .85, 'pitch': 1, 'ts': 1, 'size': 1, 'auto': False, 'look': 'dark'}, ev(Q))
+    for l in ('uk', 'ru', 'en'):
+        ev(f"setLang('{l}');settOpen('hear')"); W(100)
+        ck(l + ': кнопки віджета в налаштуваннях', pg.is_visible('#widgetAdd_small') and not pg.is_visible('#widgetNote') and 'undefined' not in pg.inner_text('#sett'))
+        pg.click('#setWidgetLook [data-v=light]'); ck(l + ': вигляд віджета передано', ev("(a=>a.look==='light'&&a.ui==='" + l + "')(" + Q + ".pop()[1])")); pg.click('#setWidgetLook [data-v=dark]')
+        ev("document.documentElement.style.setProperty('--ts',1.3)"); pg.set_viewport_size({'width': 240, 'height': 480}); ck(l + ': 240 px і дуже великий текст — вміщається', ev("[...document.querySelectorAll('#sett button')].every(b=>b.scrollWidth<=b.clientWidth+1)&&(e=>e.scrollWidth<=e.clientWidth)(document.querySelector('#sett'))")); pg.set_viewport_size({'width': 360, 'height': 640}); ev("applyText()")
+        pg.click('#widgetAdd_wide'); W(50); ck(l + ': запит і підказка, як додати вручну', ev("__calls.some(x=>x[0]==='widgetPin'&&x[1].size==='wide')") and len(pg.inner_text('#widgetNote')) > 40); ev("settClose();__calls.splice(0)")
+    ev("settOpen('hear')"); pg.click('#widgetTry'); W(50); ck('«Спробувати» відкриває вікно', ev("__n('quickOpen')") == 1)
+    ev("settClose();setLang('uk')")
 
     # --- одна фраза ---
     ev("__mk({continuous:false,maxAlternatives:3})"); W(30)

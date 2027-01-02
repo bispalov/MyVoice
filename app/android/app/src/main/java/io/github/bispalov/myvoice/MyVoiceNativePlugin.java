@@ -1,8 +1,10 @@
 package io.github.bispalov.myvoice;
 
 import android.Manifest;
+import android.appwidget.AppWidgetManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -58,6 +60,7 @@ import java.util.ArrayList;
  *  getInfo      — версія APK (versionCode = номер релізу vN), чи є в телефоні розпізнавання;
  *  saveFile     — зберегти файл у «Завантаження» (зображення — у «Галерею», Pictures/MyVoice);
  *  share, readClipboard, writeClipboard, keepAwake, openUrl, print;
+ *  quickConf, quickOpen, widgetPin — віджет і вікно «Слухати» (ListenWidget, ListenActivity);
  *  downloadApk, canInstall, openInstallSettings, install — оновлення із застосунку.
  */
 @CapacitorPlugin(
@@ -297,6 +300,54 @@ public class MyVoiceNativePlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() { srDestroy(); feedStop(); unmuteNow(); super.handleOnDestroy(); }
+
+    // ---------------------------------------------------------------- віджет «Слухати»
+
+    /** Копія налаштувань для вікна, яке працює без WebView (див. QuickConf). */
+    @PluginMethod
+    public void quickConf(PluginCall call) {
+        QuickConf.prefs(getContext()).edit()
+            .putString("lang", call.getString("lang", "uk"))
+            .putString("ui", call.getString("ui", "uk"))
+            .putString("voice", call.getString("voice", ""))
+            .putString("theme", call.getString("theme", "dark"))
+            .putString("look", call.getString("look", "dark"))
+            .putFloat("rate", num(call, "rate", 0.85f))
+            .putFloat("pitch", num(call, "pitch", 1f))
+            .putFloat("ts", num(call, "ts", 1f))
+            .putInt("size", Math.round(num(call, "size", 1f)))
+            .putBoolean("auto", !Boolean.FALSE.equals(call.getBoolean("auto", true)))
+            .commit();   // одразу на диск: віджет можуть натиснути, коли застосунок уже вивантажено
+        try { ListenWidget.refresh(getContext()); } catch (Exception ignored) {}
+        call.resolve();
+    }
+
+    /** Число з JS приходить як Integer або Double. */
+    private static float num(PluginCall call, String k, float def) {
+        Object v = call.getData().opt(k);
+        return v instanceof Number ? ((Number) v).floatValue() : def;
+    }
+
+    /** Відкрити вікно «Слухати» без віджета («Спробувати» в налаштуваннях); text — готова фраза замість мікрофона (перевірка). */
+    @PluginMethod
+    public void quickOpen(PluginCall call) {
+        getActivity().startActivity(ListenActivity.intent(getContext()).putExtra("text", call.getString("text")));
+        call.resolve();
+    }
+
+    /** Попросити телефон поставити віджет (size: small / medium / wide); ok=false — телефон так не вміє, віджет додають вручну. */
+    @PluginMethod
+    public void widgetPin(PluginCall call) {
+        boolean ok = false;
+        try {
+            AppWidgetManager m = AppWidgetManager.getInstance(getContext());
+            ok = m != null && m.isRequestPinAppWidgetSupported()
+                && m.requestPinAppWidget(new ComponentName(getContext(), ListenWidget.ofSize(call.getString("size", ""))), null, null);
+        } catch (Exception ignored) {}
+        JSObject r = new JSObject();
+        r.put("ok", ok);
+        call.resolve(r);
+    }
 
     // ---------------------------------------------------------------- версія, файли, дрібниці
 

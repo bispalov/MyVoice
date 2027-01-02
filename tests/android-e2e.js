@@ -34,6 +34,33 @@ const adb = c => execSync('adb shell ' + c).toString();
   await step('speech abort', `new Promise(ok=>{const E=[],r=new webkitSpeechRecognition();r.continuous=true;for(const k of ['start','end','error'])r['on'+k]=e=>{E.push(k+(e.error?':'+e.error:''));if(k==='end')ok(E)};r.start();setTimeout(()=>r.abort(),1500);setTimeout(()=>ok(E.concat('NO END')),6000)})`, v => v[v.length - 1] === 'end');
   // «Слухати без зупинки»: справжній мікрофон і канал; за будь-якого результату слухання триває, а після зупинки мікрофон вимкнено
   await step('listen without stopping', `(async()=>{let n=0,ev=[];NATIVE.plugin.addListener('srLevel',()=>{n++});NATIVE.plugin.addListener('sr',e=>ev.push(e.type+(e.code||'')));hearTab='show';openHear();await new Promise(r=>setTimeout(r,400));contStart();await new Promise(r=>setTimeout(r,13000));const r={tv:NATIVE.tv,levels:n,ev:ev.slice(0,12).join(),on:!!cont,st:(document.querySelector('#showSt')||{}).textContent};contStop();const k=n;await new Promise(r=>setTimeout(r,1500));r.after=n-k;r.off=!cont&&!rec2;closeHear();return r})()`, v => v.tv && v.off && v.after <= 1 && (v.on || v.st), 30000);
+  // Віджет «Слухати»: вікно ListenActivity поверх застосунку (знімки екрана — в Artifacts запуску)
+  const shot = n => { try { execSync(`adb exec-out screencap -p > shot-${n}.png`) } catch (_) {} };
+  const top = () => { try { return adb("dumpsys activity activities | grep -i topResumedActivity") } catch (_) { return '' } };
+  const xml = () => { try { adb('uiautomator dump /sdcard/u.xml'); return adb('cat /sdcard/u.xml') } catch (_) { return '' } };
+  const tap = (x, re) => { const a = (x.match(/<node [^>]*>/g) || []).find(n => re.test(n)), b = a && a.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) adb(`input tap ${(+b[1] + +b[3]) >> 1} ${(+b[2] + +b[4]) >> 1}`); return !!b };
+  const chk = (name, ok, info) => { if (!ok) fails++; log(ok ? ' OK ' : ' FAIL ', name, String(info == null ? '' : info).replace(/\s+/g, ' ').slice(0, 300)) };
+  const texts = x => [...x.matchAll(/ text="([^"]+)"/g)].map(m => m[1]).join(' | ');
+  await step('widget window opens', `NATIVE.plugin.quickOpen().then(()=>1)`, v => v === 1);
+  await sleep(1500); shot('listen'); chk('widget window is on top', /ListenActivity/.test(top()), top());
+  let x = ''; const w0 = Date.now(); for (let i = 0; i < 20; i++) { await sleep(2500); x = xml(); if (/Говорити|Ще раз/.test(x)) break }   // мікрофон емулятора мовчить: дочекатися, поки перестане слухати
+  shot('idle'); chk('silence: stops by itself within a minute', Date.now() - w0 < 60000, Math.round((Date.now() - w0) / 1000) + ' s'); chk('silence: explanation and the microphone button', /Говорити/.test(x) && /Закрити/.test(x), texts(x));
+  chk('microphone button starts listening again', tap(x, /text="[^"]*Говорити"/)); await sleep(1500); shot('again');
+  chk('Close', tap(xml() || x, /text="[^"]*Закрити"/) || tap(x, /text="[^"]*Закрити"/)); await sleep(1500); chk('back in the app', /MainActivity/.test(top()), top());
+  await step('widget window with a phrase', `NATIVE.plugin.quickOpen({text:'Бабусю, завтра о десятій ми їдемо до лікаря'}).then(()=>1)`, v => v === 1); await sleep(4000); shot('text');
+  x = xml(); chk('phrase, Say aloud and Again are shown', /Бабусю, завтра/.test(x) && /Озвучити/.test(x) && /Ще раз/.test(x), texts(x)); chk('Say aloud', tap(x, /text="[^"]*Озвучити"/)); await sleep(2000);
+  adb('settings put system accelerometer_rotation 0'); adb('settings put system user_rotation 1'); await sleep(3000); shot('wide'); x = xml(); chk('on its side: the phrase and the buttons stay', /Бабусю, завтра/.test(x) && /Ще раз/.test(x), texts(x));
+  adb('settings put system user_rotation 0'); await sleep(2000); adb('input keyevent 4'); await sleep(1000); chk('Back closes the window', /MainActivity/.test(top()), top());
+  const wid = /content-desc="Слухати й показати текст"/;
+  for (const [size, look] of [['small', 'dark'], ['medium', 'blue'], ['wide', 'light']]) {
+    await step('widget: pin ' + size, `(settings.widgetLook='${look}',saveSettings(),NATIVE.plugin.widgetPin({size:'${size}'}))`, v => v.ok === true); await sleep(2500);
+    x = xml(); if (!tap(x, /text="(Add to home screen|Add automatically|Add)"/i)) { log(' INFO ', 'pin dialog: no Add button', texts(x).slice(0, 300)); adb('input keyevent 4') }
+    await sleep(2000); adb('input keyevent 3'); await sleep(2500); shot('home-' + look); x = xml(); chk('widget is on the home screen: ' + size, wid.test(x), (x.match(/content-desc="Слухати/g) || []).length);
+    if (size === 'wide') { chk('tap on the widget', tap(x, wid)); await sleep(1500); chk('tap on the widget opens the window', /ListenActivity/.test(top()), top()); adb('input keyevent 4'); await sleep(1000) }
+    else { adb('am start -n io.github.bispalov.myvoice/.MainActivity'); await sleep(2500) }
+  }
+  await step('widget look: dark for all', `(settings.widgetLook='dark',saveSettings(),1)`); adb('input keyevent 3'); await sleep(2500); shot('home-all');
+  adb('am start -n io.github.bispalov.myvoice/.MainActivity'); await sleep(3000);
   await step('update page: check answers', `(async()=>{settOpen('upd');await NATIVE.upd.check(true);return (document.querySelector('#updMsg')||{}).textContent+'|'+!!document.querySelector('#updGo')})()`, v => v.length > 6, 30000);
   await step('Back: page → list → closed', `[NATIVE.back(),!!document.querySelector('#sett .st-gr'),NATIVE.back(),settIsOpen()]`, v => v.join() === 'true,true,true,false');
 

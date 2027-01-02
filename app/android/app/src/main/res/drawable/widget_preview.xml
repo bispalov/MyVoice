@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Картинка в списку віджетів до Android 12 (далі — previewLayout) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="96dp" android:height="96dp" android:drawable="@drawable/widget_bg_dark" />
+    <item android:width="60dp" android:height="60dp" android:gravity="center" android:drawable="@drawable/ic_widget_person" />
+</layer-list>

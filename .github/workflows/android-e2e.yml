@@ -48,3 +48,11 @@ jobs:
           note() { local t="$1" f="$2" n=0; [ -s "$f" ] || return 0; split -C 3500 "$f" part_; for x in part_*; do n=$((n+1)); echo "::notice title=$t $n::$(sed 's/%/%25/g' "$x" | sed ':a;N;$!ba;s/\n/%0A/g')"; done; rm -f part_*; }
           note "e2e" e2e.short
           note "logcat" logcat.short
+      - name: Знімки екрана
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: shot-*.png
+          if-no-files-found: ignore
+          retention-days: 14

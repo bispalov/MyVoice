@@ -24,6 +24,53 @@
 
         </activity>
 
+        <!-- Вікно «Слухати» з віджета: окреме від застосунку, щоб його екран не змінювався -->
+        <activity
+            android:name=".ListenActivity"
+            android:label="@string/widget_listen"
+            android:theme="@style/ListenTheme"
+            android:launchMode="singleTask"
+            android:taskAffinity="io.github.bispalov.myvoice.listen"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|navigation|uiMode"
+            android:exported="false" />
+
+        <receiver
+            android:name=".ListenWidget"
+            android:label="@string/widget_listen"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/listen_widget" />
+        </receiver>
+
+        <receiver
+            android:name=".ListenWidget$Small"
+            android:label="@string/widget_listen_small"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/listen_widget_small" />
+        </receiver>
+
+        <receiver
+            android:name=".ListenWidget$Wide"
+            android:label="@string/widget_listen_wide"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/listen_widget_wide" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

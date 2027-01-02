@@ -4,4 +4,10 @@
     <string name="title_activity_main">Мій голос</string>
     <string name="package_name">io.github.bispalov.myvoice</string>
     <string name="custom_url_scheme">io.github.bispalov.myvoice</string>
+    <!-- Назва віджета у списку віджетів телефона (мова телефона); підпис на самому віджеті — мовою меню -->
+    <string name="widget_listen">Слухати</string>
+    <string name="widget_listen_desc">Одне натискання: телефон слухає співрозмовника й показує фразу великим текстом</string>
+    <string name="widget_listen_small">Слухати (малий)</string>
+    <string name="widget_listen_wide">Слухати (широкий)</string>
 </resources>
+
